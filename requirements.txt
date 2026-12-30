@@ -1,0 +1,6 @@
+# Pinned before 01_build.py was first run (ANALYSIS_PLAN.md, section 10). Python 3.12.7.
+# statsmodels is imported via statsmodels.genmod only: `import statsmodels.api` fails with pandas 3.0.2.
+numpy==2.3.3
+scipy==1.16.2
+pandas==3.0.2
+statsmodels==0.14.5

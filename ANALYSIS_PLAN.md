@@ -460,3 +460,11 @@ Sensitivity checks, each reported beside the main result:
   - The inference drawn from the forum reply is marked as the plan's.
   - The score test codes (levels − 1) dummies.
   - The change log's attribution and missing items are fixed.
+- **30 Dec 2026, before the real run: findings from a synthetic dry run and a blind code review.** The code was run and reviewed on fake outcomes only; no real outcome was seen. Three reviewers each had an adversarial verifier: 16 findings, 13 confirmed and fixed in the code.
+  - The section-6 state-heterogeneity test and the descriptive model's state test are badly anti-conservative on this data: 75% rejection at nominal 5% on 40 synthetic datasets with district noise but no state effect, because states dominated by one district leave too few effective clusters. They are reported with a calibration warning and are not evidence of geographic differences. The section-5 lift remains the geography test.
+  - The three secondary-factor tests are mildly anti-conservative: 7–8% rejection at nominal 5% on 2,500 synthetic null datasets, and BH flags at least one factor about 15% of the time at q = 0.10. They are reported with a calibration warning.
+  - Sensitivity checks 1, 2 and 4 count candidate and watch districts over the main named set (April–May n ≥ 30). Counts over each window's own named set are reported as descriptive.
+  - An undefined bootstrap lift (a resample with no RTOs) is NaN, so the interval and the test fail closed.
+  - Check 5's state units are sorted by name before its bootstrap ("Other" sorts between ODISHA and PUNJAB).
+  - The band's break-even c (point and lower-bound versions) is always reported, whichever section-8 branch applies.
+  - `results.json` records the SHA-256 of every script and of this plan.

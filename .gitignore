@@ -1,3 +1,6 @@
 data/
 __pycache__/
 *.db
+results_synthetic.json
+out/
+out_synthetic/
