@@ -20,6 +20,7 @@
 ## Start here
 | File | What it is |
 |---|---|
+| [dashboard.html](dashboard.html) | Interactive dashboard: move the six assumptions and watch the break-even line and all 123 district labels recompute with the pre-registered method. GitHub shows the file as source, so download it and open it in any browser; it works offline |
 | [MEMO.md](MEMO.md) | The two-page decision memo |
 | [COD_Calculator.xlsx](COD_Calculator.xlsx) | Live calculator: edit the yellow inputs (COD share, conversion, RTO cost…) and every sheet recomputes |
 | [TEST_PLAN.md](TEST_PLAN.md) | The test to run before restricting COD anywhere, with the fields to fix before launch |
@@ -85,6 +86,16 @@ python -I 04_calculator.py --check
 $env:COD_SYNTHETIC = "1"; python -I 02_rto.py; python -I 03_policy.py; Remove-Item Env:COD_SYNTHETIC
 ```
 
+**6. Rebuild the dashboard's data.** `05_dashboard.py` rewrites only the JSON block inside `dashboard.html`, from `results.json`, `out/` and `cod_rto.db` (step 3). It reads the plan's commits from git, so it needs the full history, not a shallow clone. Adding `--fixtures` also rewrites `checks/fixtures.json`:
+```powershell
+python -I 05_dashboard.py
+```
+
+**7. Test the dashboard.** This needs only `dashboard.html` and the committed `checks/fixtures.json`, so it runs from a fresh clone (Node 16 or later). It checks the page's formulas against the Python ones at 141 input sets:
+```powershell
+node checks/dashboard_parity.js
+```
+
 ## Method in brief
 - **Outcome:** an order is RTO if returned to seller, on its way back, or rejected by the buyer, and delivered if delivered to the buyer. Cancelled, lost and damaged orders are left out.
   - Only orders with a final status count. June is excluded, because its RTOs had not finished returning.
@@ -103,6 +114,7 @@ Every reviewer and verifier below was an AI agent, not an independent person (se
 - **The code:** a dry run on synthetic outcomes, then a blind code review against the plan, 13 fixes in all. The dry run and review caught two miscalibrated tests: the state-level tests reject 75% of the time with no state effect, and the secondary-factor tests 7–8% at a nominal 5%. Both are reported only with warnings.
 - **The calculator:** `--check` at the base inputs, and a blind stress test at non-base inputs and edge cases (19 confirmed findings, all fixed before commit `faa117c`; the test cases are not in the repo).
 - **The memo:** every number fact-checked against `results.json` and `out/`.
+- **The dashboard:** its formulas match the Python ones in 13,400 comparisons at 141 input sets (`checks/dashboard_parity.js`). On every load it recomputes 12 groups of results at the base inputs and compares them with `results.json` (the "Self-check 12/12" chip). A blind four-part review (numbers and claims, interaction logic, accessibility, build and test) with an adversarial verifier per part confirmed 48 findings, all fixed, and a separate design review checked it against its chosen visual direction.
 
 ## What I would do differently
 - **Lock the plan publicly** (OSF or AsPredicted, or a public repo push) before any outcome is seen, so that its timestamp is not self-attested.
@@ -124,6 +136,6 @@ Every reviewer and verifier below was an AI agent, not an independent person (se
 - **Who can act:** an Amazon Easy Ship seller cannot switch COD off, according to unverified seller-forum replies. The recommendation is addressed to whoever controls checkout.
 
 ## Data, licence and how this was built
-- **Data:** the order data's licence is unclear ("Other"), so neither raw file is redistributed. `results.json`, `out/` (git-ignored) and the workbook hold aggregates derived from it.
+- **Data:** the order data's licence is unclear ("Other"), so neither raw file is redistributed. `results.json`, `out/` (git-ignored), the workbook and `dashboard.html` hold aggregates derived from it (`dashboard.html` embeds per-district order and RTO counts and the 1,000 bootstrap fits).
 - **Licence:** code and documents in this repository are under the MIT licence ([LICENSE](LICENSE)). It does not cover the order data or the pincode directory, which are not redistributed here.
 - **How it was built:** with an AI coding agent. The commits carry `Co-Authored-By` trailers, and the author directed, reviewed and checked the work.

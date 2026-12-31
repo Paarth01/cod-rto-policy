@@ -4,3 +4,7 @@ __pycache__/
 results_synthetic.json
 out/
 out_synthetic/
+
+# Impeccable scratch state (the design record is DESIGN.md and .impeccable/design.json)
+.impeccable/questions/
+.impeccable/hook.cache.json
