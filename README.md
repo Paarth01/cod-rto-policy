@@ -125,5 +125,5 @@ Every reviewer and verifier below was an AI agent, not an independent person (se
 
 ## Data, licence and how this was built
 - **Data:** the order data's licence is unclear ("Other"), so neither raw file is redistributed. `results.json`, `out/` (git-ignored) and the workbook hold aggregates derived from it.
-- **Code licence:** none has been chosen yet.
+- **Licence:** code and documents in this repository are under the MIT licence ([LICENSE](LICENSE)). It does not cover the order data or the pincode directory, which are not redistributed here.
 - **How it was built:** with an AI coding agent. The commits carry `Co-Authored-By` trailers, and the author directed, reviewed and checked the work.
