@@ -4,6 +4,8 @@ Helps a payments or checkout team decide where, if anywhere, to stop offering ca
 
 **[Interactive dashboard](https://paarth01.github.io/cod-rto-policy/dashboard.html)** · [Memo](MEMO.md) · [Excel workbook](COD_Calculator.xlsx) · [Test plan](TEST_PLAN.md) · [Analysis plan](https://github.com/Paarth01/cod-rto-policy/blob/main/ANALYSIS_PLAN.md)
 
+[![Screenshot of the dashboard: a manual with coloured tab dividers, six assumption inputs at their pre-registered base values, the question "Where does cash on delivery cost more than it earns?" and all 123 districts plotted against the 20.1% break-even RTO rate](docs/dashboard.png)](https://paarth01.github.io/cod-rto-policy/dashboard.html)
+
 ## In one minute
 
 - **The question:** Industry vendors report (unaudited figures) that COD parcels come back undelivered (RTO, "return to origin") 7 to 13 times as often as prepaid ones (this seller's data has no payment mode, so that ratio is an assumption here), and every RTO costs shipping both ways. In which districts, if any, does COD cost more than it earns?
