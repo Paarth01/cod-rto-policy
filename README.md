@@ -4,7 +4,7 @@
 
 **Question.** A payments or checkout team can keep cash on delivery (COD), add a COD fee, offer a prepaid discount, or allow prepaid only. Where, if anywhere, does COD cost more than it earns, and how should that be tested?
 
-**Answer.** Keep COD everywhere for now, and test prepaid options in the riskiest places first.
+**Answer.** Keep COD everywhere for now, and test prepaid options in the riskiest places first, if the ranking test passes again on the latest 3 months and legal clears the test's arms. If the re-run fails or is inconclusive, the plan instead tests a COD fee against control on all COD-eligible orders, with no targeting by place (legal fallbacks are in section 3 of [TEST_PLAN.md](TEST_PLAN.md)).
 - **April 2022 estimates ranked May 2022 orders better than chance.** The riskiest 20% of May orders came back undelivered (RTO, return to origin) at 9.3%, against 6.6% overall. That is a lift of 1.42 (95% interval 1.21–1.66).
 - **No district is detectably above break-even.** At the base inputs, a district needs an RTO rate above 20.1% (about 2.9 times the 6.9% April–May average) for prepaid-only to pay, and 0 of 123 named districts is a candidate or on watch. Under the plan, this data alone never justifies a restriction.
 - **Even in the riskiest band, prepaid-only pays only if at least 78% of COD buyers would prepay** (81% at the lift's lower bound; the 78% is conditional on passing, so it is optimistic when the pass is marginal). That conversion is the one number nobody has, so the deliverable is a test to measure it ([TEST_PLAN.md](TEST_PLAN.md)).
@@ -20,13 +20,14 @@
 > - **What it lacks:** **this is not a platform's data, and it has no payment mode, costs or customer IDs.** The COD economics therefore rest on stated assumptions with ranges, and three of them have no source.
 
 ## Start here
+
 | File | What it is |
 |---|---|
-| [Live dashboard](https://paarth01.github.io/cod-rto-policy/dashboard.html) ([source](dashboard.html)) | Interactive dashboard: move the six assumptions and watch the break-even line and all 123 district labels recompute with the pre-registered method. Served by GitHub Pages; the file also works offline if you download it and open it in a browser |
+| [Live dashboard](https://paarth01.github.io/cod-rto-policy/dashboard.html) ([source](https://github.com/Paarth01/cod-rto-policy/blob/main/dashboard.html)) | Interactive dashboard: move the six assumptions and watch the break-even line and all 123 district labels recompute with the pre-registered method. Served by GitHub Pages. Its computations also work offline if you download the file and open it in a browser; its calculator link then needs `COD_Calculator.xlsx` in the same folder |
 | [MEMO.md](MEMO.md) | The two-page decision memo |
-| [COD_Calculator.xlsx](COD_Calculator.xlsx) | Live calculator: edit the yellow inputs (COD share, conversion, RTO cost…) and every sheet recomputes |
+| [COD_Calculator.xlsx](COD_Calculator.xlsx) | Live calculator: edit the yellow inputs (COD share, conversion, RTO cost…) and every sheet recomputes. Its live district labels use the point fit, not the average over 1,000 bootstrap fits that the dashboard and the pre-registered labels use, so off the base inputs they can differ (at c = 0.8: 3 candidate and 25 watch, against 2 and 27) |
 | [TEST_PLAN.md](TEST_PLAN.md) | The test to run before restricting COD anywhere, with the fields to fix before launch |
-| [ANALYSIS_PLAN.md](ANALYSIS_PLAN.md) | The pre-registered plan, with its change log |
+| [ANALYSIS_PLAN.md](https://github.com/Paarth01/cod-rto-policy/blob/main/ANALYSIS_PLAN.md) | The pre-registered plan, with its change log |
 | [results.json](results.json) | The analysis results, written by the scripts, with the SHA-256 of the five pipeline files and of the plan (district tables are in the git-ignored `out/` and the workbook's Districts sheet) |
 
 ## Checking the pre-registration
@@ -38,7 +39,7 @@ git log --format="%h %ad %s" --date=iso -- ANALYSIS_PLAN.md
 - **`319a03b`: the analysis, with one more amendment.** The code was first run on fake outcomes (`COD_SYNTHETIC`) and reviewed blind against the plan. The findings from that dry run (two calibration warnings and five clarifications) went into the change log before the single real run. **That entry was committed together with the results**, so its earlier timing rests on the change log and the commit message alone.
 - **Commit times** are local and set by the author, so the whole order is self-attested. The data has been public since 2022: the lock fixes the analysis choices, and does not claim the results were unknown.
 
-**Fingerprints and line endings.** `results.json` records the SHA-256 of the five pipeline files (`01_build.py`, `sql/01_clean.sql`, `common.py`, `02_rto.py`, `03_policy.py`) and of the plan as they ran. Four of them (`common.py`, `02_rto.py`, `03_policy.py`, `ANALYSIS_PLAN.md`) had Windows (CRLF) line endings on disk; `01_build.py` and `sql/01_clean.sql` had LF. Git stores all six with LF. The committed copies match every recorded hash once CRLF is restored in those four files only. No single `core.autocrlf` setting gives that mix: with `true`, `01_build.py` and `sql/01_clean.sql` stop matching; with `false` or `input`, the other four do. Line endings do not change any computed number.
+**Fingerprints and line endings.** `results.json` records the SHA-256 of the five pipeline files (`01_build.py`, `sql/01_clean.sql`, `common.py`, `02_rto.py`, `03_policy.py`) and of the plan as they ran. The last bullet of the plan's change log says `results.json` records the SHA-256 of "every script"; that means these five pipeline files. The pre-lock scripts `00_status_check.py` and `00b_volumes.py` are not hashed; the lock commit `c328425` fixes their contents. The `01_build.py` and `sql/01_clean.sql` hashes are taken when `02_rto.py` or `03_policy.py` write `results.json`, not when `cod_rto.db` was built, and nothing checks that the database was built by those files. Four of the six hashed files (`common.py`, `02_rto.py`, `03_policy.py`, `ANALYSIS_PLAN.md`) had Windows (CRLF) line endings on disk; `01_build.py` and `sql/01_clean.sql` had LF. Git stores all six with LF. The committed copies match every recorded hash once CRLF is restored in those four files only. No single `core.autocrlf` setting gives that mix: with `true`, `01_build.py` and `sql/01_clean.sql` stop matching; with `false` or `input`, the other four do. Line endings do not change any computed number.
 
 ## Reproducing the results
 Python 3.12.7 (`results.json` records the patch version); the pinned packages are in `requirements.txt`. The scripts import statsmodels through `statsmodels.genmod`, because `import statsmodels.api` fails with pandas 3.0.2.
@@ -47,10 +48,10 @@ Python 3.12.7 (`results.json` records the patch version); the pinned packages ar
 ```powershell
 New-Item -ItemType Directory -Force data/raw
 ```
-- **Orders:** download the zip from [kaggle.com/datasets/thedevastator/unlock-profits-with-e-commerce-sales-data](https://www.kaggle.com/datasets/thedevastator/unlock-profits-with-e-commerce-sales-data). This needs a free Kaggle account. Save it as `data/raw/archive.zip`.
-- **Pincodes:**
+- **Orders:** download the zip from [kaggle.com/datasets/thedevastator/unlock-profits-with-e-commerce-sales-data](https://www.kaggle.com/datasets/thedevastator/unlock-profits-with-e-commerce-sales-data). This needs a free Kaggle account. Save it as `data/raw/archive.zip`. The link is not pinned to a dataset version; if the upload ever changes, the hash check below stops the analysis scripts.
+- **Pincodes:** the URL is pinned to the upstream commit that last changed `pincode.csv` (`d262069`, 5 May 2024).
 ```powershell
-Invoke-WebRequest https://raw.githubusercontent.com/dropdevrahul/pincodes-india/main/pincode.csv -OutFile data/raw/pincode.csv
+Invoke-WebRequest https://raw.githubusercontent.com/dropdevrahul/pincodes-india/d26206918dd2fb9f155bfba18de0421bd5fa0ca8/pincode.csv -OutFile data/raw/pincode.csv
 ```
 - **The checks:** every analysis script stops if either file's SHA-256 differs from the plan. `Amazon Sale Report.csv` (inside the zip) is `ac9a366d…`; `pincode.csv` is `84af12fa…`.
 
@@ -78,12 +79,12 @@ python -I 03_policy.py
 ```powershell
 python -I 04_calculator.py
 ```
-Open the workbook in Excel, save it so Excel stores the calculated values, then compare every live value at the base inputs with `results.json`:
+Open the workbook in Excel and save it, so Excel stores the calculated values. `--check` then compares the key live values at the base inputs: thresholds, the point-fit district P and labels, tornado, fee and discount break-evens, test size and the policy curve. District P and the labels are checked against a point-fit recomputation in Python, the rest against `results.json`, and every sheet is scanned for Excel errors. It needs only committed files, so it also runs from a fresh clone:
 ```powershell
 python -I 04_calculator.py --check
 ```
 
-**5. Optional dry run on fake outcomes.** It writes `results_synthetic.json` and `out_synthetic/` and never touches the real results:
+**5. Optional dry run on fake outcomes.** It writes `results_synthetic.json` and `out_synthetic/` and never touches the real results, as long as `COD_SYNTHETIC` is a non-empty integer seed. If it is empty or unset, the scripts run the real analysis and write `results.json` and `out/`:
 ```powershell
 $env:COD_SYNTHETIC = "1"; python -I 02_rto.py; python -I 03_policy.py; Remove-Item Env:COD_SYNTHETIC
 ```
@@ -114,9 +115,9 @@ node checks/dashboard_parity.js
 Every reviewer and verifier below was an AI agent, not an independent person (see [how this was built](#data-licence-and-how-this-was-built)).
 - **The plan:** two blind four-lens reviews, with every finding checked by an adversarial verifier, and a consistency re-check after each rewrite. No reviewer saw an outcome by place.
 - **The code:** a dry run on synthetic outcomes, then a blind code review against the plan, 13 fixes in all. The dry run and review caught two miscalibrated tests: the state-level tests reject 75% of the time with no state effect, and the secondary-factor tests 7–8% at a nominal 5%. Both are reported only with warnings.
-- **The calculator:** `--check` at the base inputs, and a blind stress test at non-base inputs and edge cases (19 confirmed findings, all fixed before commit `faa117c`; the test cases are not in the repo).
+- **The calculator:** `--check`, which runs from a fresh clone and compares the key live values at the base inputs (thresholds, the point-fit district P and labels, tornado, fee and discount break-evens, test size and the policy curve), and a blind stress test at non-base inputs and edge cases (19 confirmed findings, all fixed before commit `faa117c`; the test cases are not in the repo).
 - **The memo:** every number fact-checked against `results.json` and `out/`.
-- **The dashboard:** its formulas match the Python ones in 13,400 comparisons at 141 input sets (`checks/dashboard_parity.js`). On every load it recomputes 12 groups of results at the base inputs and compares them with `results.json` (the "Self-check 12/12" chip). A blind four-part review (numbers and claims, interaction logic, accessibility, build and test) with an adversarial verifier per part confirmed 48 findings, all fixed, and a separate design review checked it against its chosen visual direction.
+- **The dashboard:** its formulas match the Python ones in 13,400 comparisons at 141 input sets (`checks/dashboard_parity.js`). On every load it recomputes 12 groups of results at the base inputs and compares them with values copied into the page from `results.json` and, for the 123 district P_d values, from `out/named_districts.csv` (the "Self-check 12/12" chip). A blind four-part review (numbers and claims, interaction logic, accessibility, build and test) with an adversarial verifier per part confirmed 48 findings, all fixed, and a separate design review checked it against its chosen visual direction.
 
 ## What I would do differently
 - **Lock the plan publicly** (OSF or AsPredicted, or a public repo push) before any outcome is seen, so that its timestamp is not self-attested.

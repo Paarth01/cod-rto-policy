@@ -1,4 +1,5 @@
-"""Writes the data block of dashboard.html from results.json and out/, and the parity fixtures.
+"""Writes the data block of dashboard.html from results.json, out/ and cod_rto.db, plus the plan's commits from git,
+and the parity fixtures.
 
 Usage:  python -I 05_dashboard.py              (after 01_build.py, 02_rto.py and 03_policy.py: needs cod_rto.db and out/)
         python -I 05_dashboard.py --fixtures   (also rewrites checks/fixtures.json for checks/dashboard_parity.js)
@@ -7,7 +8,8 @@ The parity test itself needs only dashboard.html and the committed checks/fixtur
 
 dashboard.html is both the template and the output: only the JSON inside its <script id="data"> tag changes.
 The page recomputes everything else in the browser (r_d*, district P_d and labels, break-even c, the policy
-curve, the tornado, fee and discount break-evens, test size) and checks itself against results.json on load.
+curve, the tornado, fee and discount break-evens, test size) and checks itself on load against results.json and,
+for the district P_d, out/named_districts.csv.
 """
 import base64
 import importlib
@@ -28,7 +30,8 @@ P3 = importlib.import_module("03_policy")  # the policy formulas: the curve chec
 OUT = C.HERE / "out"
 R = json.loads(C.RESULTS.read_text(encoding="utf-8"))
 S5, S6, S7, PW, S9 = R["section5"], R["section6"], R["section7"], R["section8_power"], R["section9_sensitivity"]
-assert not C.SYNTHETIC, "the dashboard is built from the real results only"
+if C.SYNTHETIC:  # explicit checks, not assert: python -O strips asserts
+    sys.exit("the dashboard is built from the real results only: unset COD_SYNTHETIC")
 for need in (OUT / "districts.csv", OUT / "named_districts.csv", OUT / "boot_main.npz", C.HERE / "cod_rto.db"):
     if not need.exists():
         sys.exit(f"{need.name} is missing: run 01_build.py, 02_rto.py and 03_policy.py first (they need data/raw/)")
@@ -49,8 +52,10 @@ def mixture_quantile(y, n, kap, mu, q):
 dt = pd.read_csv(OUT / "districts.csv")
 named_ref = pd.read_csv(OUT / "named_districts.csv")
 named = dt[dt["n"] >= 30].reset_index(drop=True)
-assert len(named) == S6["named_districts"] == len(named_ref)
-assert list(zip(named["state"], named["district"])) == list(zip(named_ref["state"], named_ref["district"]))
+if not len(named) == S6["named_districts"] == len(named_ref):
+    sys.exit("the named districts in out/districts.csv, out/named_districts.csv and results.json differ in number")
+if list(zip(named["state"], named["district"])) != list(zip(named_ref["state"], named_ref["district"])):
+    sys.exit("out/districts.csv and out/named_districts.csv list the named districts differently")
 bz = np.load(OUT / "boot_main.npz")
 kap, mu = bz["kappa"], bz["mu"]
 districts = []
@@ -80,11 +85,14 @@ def curve_cells():
     cells = cells.merge(pc, on="cell", how="left").fillna({"n_pos": 0, "vbar": 0})
     cells = cells.sort_values("r", ascending=False, kind="stable").reset_index(drop=True)
     ref = S7["policy_curve"]["curves"]["base"]
-    assert list(cells["cell"]) == ref["cell"], "policy-curve cells differ from results.json"
-    assert len(known) == S7["policy_curve"]["normaliser_orders"]
+    if list(cells["cell"]) != ref["cell"]:
+        sys.exit("policy-curve cells differ from results.json")
+    if len(known) != S7["policy_curve"]["normaliser_orders"]:
+        sys.exit("the policy curve's order count differs from results.json")
     got = P3.policy_curve(cells, P3.BASE, len(known))
     for k in ("net_change_m", "placed_gmv_lost_rs"):
-        assert np.allclose(got[k], ref[k], atol=1e-3), k
+        if not np.allclose(got[k], ref[k], atol=1e-3):
+            sys.exit(f"policy curve {k} differs from results.json")
     return cells, len(known)
 
 
@@ -95,10 +103,15 @@ def git(*args):
     return subprocess.run(["git", *args], cwd=C.HERE, capture_output=True, text=True, encoding="utf-8", check=True).stdout.strip()
 
 
-assert git("rev-parse", "--is-shallow-repository") == "false", "a shallow clone hides the plan's history: fetch the full history first"
+if git("rev-parse", "--is-shallow-repository") != "false":
+    sys.exit("a shallow clone hides the plan's history: fetch the full history first")
+# Full hashes (%H), compared by prefix: %h's length follows core.abbrev and the repository's size.
 plan_commits = [dict(zip(("hash", "date", "subject"), line.split("\t", 2)))
-                for line in git("log", "--format=%h%x09%ad%x09%s", "--date=short", "--", "ANALYSIS_PLAN.md").splitlines()][::-1]
-assert [c["hash"] for c in plan_commits[:3]] == ["c328425", "5fad8e6", "319a03b"], "the pre-registration commits are not where the page expects them"
+                for line in git("log", "--format=%H%x09%ad%x09%s", "--date=short", "--", "ANALYSIS_PLAN.md").splitlines()][::-1]
+if len(plan_commits) < 3 or not all(c["hash"].startswith(h) for c, h in zip(plan_commits, ("c328425", "5fad8e6", "319a03b"))):
+    sys.exit("the pre-registration commits are not where the page expects them")
+for c in plan_commits:
+    c["hash"] = c["hash"][:7]
 
 sf = S6["secondary_factors"]
 data = {
@@ -145,7 +158,8 @@ page = C.HERE / "dashboard.html"
 html = page.read_text(encoding="utf-8")
 block = json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False).replace("</", "<\\/")
 html, k = re.subn(r'(<script id="data" type="application/json">).*?(</script>)', lambda m: m.group(1) + block + m.group(2), html, flags=re.S)
-assert k == 1, "data block not found in dashboard.html"
+if k != 1:
+    sys.exit(f"expected one data block in dashboard.html, found {k}")
 page.write_text(html, encoding="utf-8", newline="\n")
 print(f"wrote the data block of dashboard.html ({len(block):,} characters)")
 

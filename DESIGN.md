@@ -306,7 +306,7 @@ Ink outline on acetate; invert on hover.
 - **Formula:** mono 14px/1.7 on milk 45%, 1px ink-25% border.
 
 ### Tables
-13px UI text, 7px 10px cells, right-aligned numbers in mono, 1px ink-20% row rules, a 2px ink rule above the head; headers are condensed 11px caps. Sortable headers carry a CSS triangle. Every chart has a "Show the numbers" table.
+13px UI text, 7px 10px cells, right-aligned numbers in mono, 1px ink-20% row rules, a 2px ink rule above the head; headers are condensed 11px caps. Sortable headers carry a CSS triangle. Every chart has its values in text: a "Show the numbers" table (tornado, policy curve, weeks, state groups, range ends), the district table view (the strip and the roll), or the key/value row beside it (the lift).
 
 ### Perforation (signature)
 The break-even line in every district chart: a column of 2.1px open rings (1.2 stroke) every 7px, with a condensed caps call-out ("BREAK-EVEN" plus the live rate) or a 700 11.5px mono label haloed in the leaf colour (3px stroke). The region past it carries a 6px 45deg ink hatch at 16-25%. It moves on every input change.

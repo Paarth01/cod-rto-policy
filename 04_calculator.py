@@ -2,8 +2,9 @@
 curve and the tornado, all as live formulas over pasted results from 02_rto.py and 03_policy.py.
 
 Usage:  python -I 04_calculator.py            build the workbook (formulas only; Excel computes on open)
-        python -I 04_calculator.py --check    after Excel has recalculated and saved it: compare every live
-                                              value at the base inputs with results.json; stop on any mismatch
+        python -I 04_calculator.py --check    after Excel has recalculated and saved it: at the base inputs,
+                                              compare the values listed in CHECKED with results.json and with
+                                              a point-fit recomputation; stop on any mismatch
 If the workbook and the scripts disagree, the scripts win.
 """
 import json
@@ -26,6 +27,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.utils.indexed_list import IndexedList
 from openpyxl.workbook.defined_name import DefinedName
 from openpyxl.worksheet.datavalidation import DataValidation
+from scipy import stats
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I leaves the script's folder off sys.path
 import common as C  # noqa: E402
@@ -47,7 +49,12 @@ FILLS = {"input": PatternFill("solid", fgColor="FFFF00"), "pasted": PatternFill(
          "head": PatternFill("solid", fgColor="D9E1F2")}
 HIT = PatternFill(bgColor="F8CBAD")  # conditional formats read bgColor
 PCT1, PCT2, R3, R4, INT, RS = "0.0%", "0.00%", "0.000", "0.0000", "#,##0", '"₹"#,##0'
-TPCT = '[=1]"never pays";0.00%'  # r_d* stores 1 for "never pays" (BETADIST needs a number)
+TPCT = '[>=1]"never pays";0.00%'  # r_d* stores 1 for "never pays" (BETADIST needs a number); no rate exceeds 1
+CHECKED = ("Threshold (D, r_d*, r_c and r_p at r_d*, the constant-prepaid threshold, r_d* at each range end), Tornado, "
+           "the Fee & discount grid, Test size (both variances, delta_min, customers per arm, days, the over-90-days flag, "
+           "the cluster multiplier and cluster n) and the cumulative Policy curve against results.json; Districts live P "
+           "and the live candidate and watch counts against a point-fit recomputation in Python; Districts posterior "
+           "means against out/named_districts.csv when out/ exists; and every sheet for Excel errors")
 LABEL = {"s": "s (COD share)", "k": "k (COD ÷ prepaid RTO)", "c": "c (prepaid conversion)", "lam": "λ (RTO loss ÷ m)",
          "delta": "δ (COD cost − gateway fee, ÷ m)", "rho": "ρ (forced-prepay RTO ratio)"}
 LINK = re.compile(r"='[^']+'!\$?[A-Z]+\$?\d+")  # a pure link to another sheet
@@ -102,6 +109,15 @@ def arial(ch):
             ax.majorGridlines.spPr = GraphicalProperties(ln=LineProperties(solidFill="D9D9D9"))
     if ch.legend is not None:
         ch.legend.txPr = rich()
+
+
+def point_P(y, n, mu, T):
+    """Live P as the Districts sheet computes it: the point fit (κ̂, μ_g) only, no bootstrap."""
+    return stats.beta.sf(min(T, 1), y + S6["kappa"] * mu, n - y + S6["kappa"] * (1 - mu))
+
+
+def labels(P):
+    return np.where(P >= 0.9, "candidate", np.where(P >= 0.5, "watch", "keep COD"))
 
 
 def name(wb, nm, ws, row, col):
@@ -288,13 +304,14 @@ def build():
         put(IN, 13 + i, 1, label)
         put(IN, 13 + i, 2, None, "input", RS)
         name(wb, nm, IN, 13 + i, 2)
-    put(IN, 18, 1, "λ used", "bold")
-    put(IN, 18, 2, "=IF(AND(ISNUMBER(m_rs),ISNUMBER(L_rs),N(m_rs)>0),L_rs/m_rs,lam_ratio)", None, R3)
-    name(wb, "lam", IN, 18, 2)
-    put(IN, 19, 1, "δ used", "bold")
-    put(IN, 19, 2, "=IF(AND(ISNUMBER(m_rs),ISNUMBER(codcost_rs),ISNUMBER(gw_rs),N(m_rs)>0),"
-                   "(codcost_rs-gw_rs)/m_rs,dlt_ratio)", None, R3)
-    name(wb, "dlt", IN, 19, 2)
+    for rr, nm, sym, need, from_rs in ((18, "lam", "λ", ("m_rs", "L_rs"), "L_rs/m_rs"),
+                                       (19, "dlt", "δ", ("m_rs", "codcost_rs", "gw_rs"), "(codcost_rs-gw_rs)/m_rs")):
+        use_rs = f"AND({','.join(f'ISNUMBER({c})' for c in need)},N(m_rs)>0)"
+        put(IN, rr, 1, f"{sym} used", "bold")
+        put(IN, rr, 2, f"=IF({use_rs},{from_rs},{nm}_ratio)", None, R3)
+        # flag a part-filled ₹ set, which would otherwise fall back to the ratio silently
+        put(IN, rr, 3, f'=IF(AND(COUNT({",".join(need)})>0,NOT({use_rs})),"rupee inputs incomplete: using the ratio","")')
+        name(wb, nm, IN, rr, 2)
     put(IN, 21, 1, "Fee and discount (units of m; example values, set by the payments team)", "bold")
     put(IN, 22, 1, "COD fee f")
     put(IN, 22, 2, 0.10, "input", R3)
@@ -316,25 +333,40 @@ def build():
                             error="Enter a value above 0.")
     pos1 = DataValidation(type="decimal", operator="between", formula1="0.0001", formula2="1", showErrorMessage=True,
                           error="Enter a value above 0 and at most 1.")
-    for dv in (share, above0, pos1):
+    nonneg = DataValidation(type="decimal", operator="greaterThanOrEqual", formula1="0", showErrorMessage=True,
+                            error="Enter 0 or more.")
+    # warnings, not stops: with a small m these ratios can legitimately leave the usual range
+    lam_w = DataValidation(type="decimal", operator="greaterThanOrEqual", formula1="0", showErrorMessage=True,
+                           errorStyle="warning", error="λ = L ÷ m should be 0 or more.")
+    dlt_w = DataValidation(type="decimal", operator="between", formula1="-1", formula2="1", showErrorMessage=True,
+                           errorStyle="warning", error="Enter a fraction of m, e.g. 0.05, not 5.")
+    frac_w = DataValidation(type="decimal", operator="between", formula1="0", formula2="1", showErrorMessage=True,
+                            errorStyle="warning", error="Enter a fraction of m, e.g. 0.10, not 10.")
+    for dv in (share, above0, pos1, nonneg, lam_w, dlt_w, frac_w):
         IN.add_data_validation(dv)
-    for key, dv in (("s", share), ("c", share), ("k", above0), ("rho", above0)):
+    for key, dv in (("s", pos1), ("c", share), ("k", above0), ("rho", above0), ("lam", lam_w), ("delta", dlt_w)):
         dv.add(f"B{pos[key]}:D{pos[key]}")
     pos1.add("B26:B27")
+    above0.add("B13")  # m divides every ₹ ratio
+    nonneg.add("B14:B16")
+    frac_w.add("B22:B23")
 
     # ---------- Threshold ----------
     widths(TH, [58, 14, 70])
     put(TH, 1, 1, "Break-even district RTO rate (section 7, main parametrisation)", "title")
     th = [("Dmix", "D = s·k + 1 − s", "=" + f_D(NAMES)[1:-1], R3, ""),
           ("Qden", "Q = (1 + λ)·k − c·ρ·(1 + δ + λ)", "=" + f_Q(NAMES)[1:-1], R3,
-           "Q ≤ 0: prepaid-only never pays; takes precedence over the next rule"),
+           "Q ≤ 0: prepaid-only never pays (the plan treats Q ≤ 0 as never paying); takes precedence over the next "
+           "rule. Caveat: when c·(1 + δ) > 1 as well, switching would in fact pay in districts below "
+           "D·(c·(1 + δ) − 1) ÷ (−Q)."),
           ("Tstar", "r_d*: prepaid-only pays where the district RTO rate is above this",
            "=IF(Qden<=0,1,IF(c_conv*(1+dlt)>=1,0,Dmix*(1-c_conv*(1+dlt))/Qden))", TPCT,
-           'Shown as "never pays" when Q ≤ 0, and 0% when c·(1 + δ) ≥ 1 (always pays)'),
+           'Shown as "never pays" when Q ≤ 0 (see the caveat above) or when r_d* ≥ 100%, which no district rate can '
+           "exceed; 0% when c·(1 + δ) ≥ 1 (always pays)"),
           (None, "COD RTO at the threshold, r_c = min(k·r_d*/D, 1)",
-           '=IF(Qden<=0,"never pays",MIN(k_ratio*Tstar/Dmix,1))', PCT2, ""),
-          (None, "Prepaid RTO at the threshold, r_p = r_d*/D", '=IF(Qden<=0,"never pays",Tstar/Dmix)', PCT2, ""),
-          (None, "Threshold ÷ national RTO rate r̄", '=IF(Qden<=0,"never pays",Tstar/rbar)', "0.0",
+           '=IF(Tstar>=1,"never pays",MIN(k_ratio*Tstar/Dmix,1))', PCT2, ""),
+          (None, "Prepaid RTO at the threshold, r_p = r_d*/D", '=IF(Tstar>=1,"never pays",Tstar/Dmix)', PCT2, ""),
+          (None, "Threshold ÷ national RTO rate r̄", '=IF(Tstar>=1,"never pays",Tstar/rbar)', "0.0",
            "How far above average a district must be"),
           (None, "Sensitivity (check 3): constant prepaid RTO threshold",
            "=IF(TH_rcs>=1,1,IF(TH_rcs<0,0,s_cod*TH_rcs+(1-s_cod)*rbar/Dmix))", TPCT,
@@ -344,7 +376,8 @@ def build():
     for i, (nm, label, f, fmt, nt) in enumerate(th):
         put(TH, 3 + i, 1, label)
         put(TH, 3 + i, 2, f, None, fmt)
-        put(TH, 3 + i, 3, nt, "note")
+        put(TH, 3 + i, 3, nt, "note").alignment = Alignment(wrap_text=True, vertical="top")
+        TH.row_dimensions[3 + i].height = 12 * math.ceil(max(len(nt), 1) / 75) + 3
         if nm:
             name(wb, nm, TH, 3 + i, 2)
     put(TH, 12, 1, "r_d* at each range end (one input at a time, others at the Inputs values)", "bold")
@@ -361,15 +394,31 @@ def build():
     # ---------- Districts ----------
     named = pd.read_csv(OUT / "named_districts.csv")
     dt = pd.read_csv(OUT / "districts.csv")
-    named = named.merge(dt[["state", "district", "mu_g"]], on=["state", "district"], how="left")
+    named = named.merge(dt[["state", "district", "mu_g", "g"]], on=["state", "district"], how="left")
     named = named.sort_values("post_mean", ascending=False, kind="stable").reset_index(drop=True)
+    # live P (point fit) vs the pre-registered bootstrap average, at the base inputs and at each range end
+    bz = np.load(OUT / "boot_main.npz")
+    boot = {"kappa": bz["kappa"], "mu": bz["mu"]}
+    yy, nn, mu = (named[c].to_numpy(float) for c in ("y", "n", "mu_g"))
+    gap, lab_pt, lab_bt = {}, {}, {}
+    for key, T in {"base": S7["thresholds"]["r_d_star"], **S7["thresholds"]["r_d_star_range_ends"]}.items():
+        pb, pp = C.tail_prob(named, boot, T), point_P(yy, nn, mu, T)
+        gap[key], lab_pt[key], lab_bt[key] = np.abs(pb - pp).max(), labels(pp), labels(pb)
+    worst = max((k for k in gap if k != "base"), key=gap.get)
+    wk, wend = worst.rsplit("_", 1)
+    wval = RANGES[wk][1 if wend == "high" else 0]
+    cnt = lambda lab: f"{(lab == 'candidate').sum()} candidate / {(lab == 'watch').sum()} watch"  # noqa: E731
+    gap_txt = (f"At the base inputs the gap is at most about {gap['base']:.2f}; at the pre-registered range ends it "
+               f"reaches about {gap[worst]:.2f} and labels can change (at {LABEL[wk].split()[0]} = {wval:g}: "
+               f"{cnt(lab_pt[worst])} by the point fit against {cnt(lab_bt[worst])} with the pre-registered "
+               f"bootstrap average; {(lab_pt[worst] != lab_bt[worst]).sum()} of {len(named)} labels differ). The "
+               "dashboard uses the pre-registered bootstrap average and is the reference for live labels.")
     widths(DI, [26, 26, 10, 8, 9, 9, 10, 11, 12, 10, 10, 12, 12, 14, 12])
     put(DI, 1, 1, "Named districts (123; at least 30 resolved April–May orders)", "title")
     note(DI, 2, "Blue-on-grey columns are pasted from the analysis. 'Pre-registered' columns are the official labels "
                 "(P averaged over 1,000 bootstrap fits at the base inputs). 'Live' columns recompute at the Inputs "
-                "values using the point fit only (no uncertainty in κ or μ_g), so live P can differ from the "
-                "pre-registered P (by up to about 0.03 at the base inputs); treat live labels near 0.5 or 0.9 as "
-                "indicative. "
+                "values using the point fit only (no uncertainty in κ or μ_g), so live P differs from the "
+                f"pre-registered bootstrap-averaged P. {gap_txt} "
                 "Labels: candidate P ≥ 0.9, watch 0.5–0.9, keep COD below 0.5. No district is restricted from this "
                 "data alone (section 7).", 15)
     put(DI, 3, 1, "Live candidate / watch count")
@@ -554,7 +603,8 @@ def build():
     put(TS, 1, 1, "Test size (section 8, branch " + PW["branch"] + ")", "title")
     note(TS, 2, "Customers per arm to detect a shift Δc in c, prepaid-only vs control, per randomised customer "
                 "(intention to treat). Only a party that controls checkout (a platform, or a seller on its own D2C "
-                "site) can run this test; days are at this seller's 2022 volume only to show the scale. The branch "
+                "site) can run this test. Days use this seller's April–May 2022 orders in the test population (the "
+                "band's districts; daily orders in C14), not its total volume, only to show the scale. The branch "
                 "is provisional on a pre-launch re-run of section 5 and on legal sign-off.", 3)
     ts = [("ts_rc", "r_c in the test population", "=" + f_rc("pow_r", NAMES), PCT2),
           ("ts_rp", "r_p in the test population", "=" + f_rp("pow_r", NAMES)[1:-1], PCT2),
@@ -572,17 +622,20 @@ def build():
            "=p_conv*s_cod*delta_c*((1+dlt)*(1-rho*ts_rp)-lam*rho*ts_rp)", R4),
           ("ts_n", "Customers per arm (unrounded)", '=IF(ts_dmin<=0,"undefined: Δc changes nothing at these inputs",ts_z^2*(ts_v0+ts_v1)/ts_dmin^2)', "0.0"),
           (None, "Customers per arm", "=IF(ISNUMBER(ts_n),ROUNDUP(ts_n,0),ts_n)", INT),
-          ("ts_days", "Days at this seller's volume (arms × n ÷ daily orders, scaled by p)",
+          ("ts_days", "Days at this seller's 2022 test-population volume (arms × n ÷ daily orders in the band's "
+                      "districts, scaled by p)",
            "=IF(ISNUMBER(ts_n),pow_arms*ts_n/(pow_daily/p_conv),ts_n)", "0.0"),
           (None, "Over 90 days (impractical for one seller)?", '=IF(ISNUMBER(ts_days),IF(ts_days>90,"yes","no"),ts_days)', None),
           (None, "Pincode-cluster randomisation: multiplier (lower bound)", "=1+(m_p-1)/(kappa_fit+1)", R3),
           (None, "Pincode-cluster randomisation: customers per arm (lower bound)",
            "=IF(ISNUMBER(ts_n),ROUNDUP(ROUNDUP(ts_n,0)*(1+(m_p-1)/(kappa_fit+1)),0),ts_n)", INT)]
     for i, (nm, label, f, fmt) in enumerate(ts):
-        put(TS, 4 + i, 1, label)
+        put(TS, 4 + i, 1, label).alignment = Alignment(wrap_text=True, vertical="top")
+        TS.row_dimensions[4 + i].height = 13 * math.ceil(len(label) / 62) + 2
         put(TS, 4 + i, 2, f, None, fmt)
         if nm:
             name(wb, nm, TS, 4 + i, 2)
+    put(TS, 14, 3, '="at "&TEXT(pow_daily,"0.0")&" resolved orders a day in the test population (From script)"')
     heads(TS, 20, 1, ["Δc (pre-registered grid; at the Inputs values, including p)", "Customers per arm", "Days"])
     for j, v in enumerate((0.05, 0.10, 0.20)):
         rr = 21 + j
@@ -608,11 +661,11 @@ def build():
         ("Contribution figures are in units of m (one delivered COD order's contribution) at assumed s, k, c, λ, δ, ρ; "
          "this workbook states no ₹ or annualised saving. Three inputs have no source. The data is one Indian apparel "
          "seller's Easy Ship orders on Amazon.in, April–May 2022, with no payment mode: the COD economics are "
-         "modelled, not observed. Live labels use the point fit; the pre-registered labels average 1,000 bootstrap "
-         "fits. If this workbook and the scripts disagree, the scripts win.", None),
+         "modelled, not observed. Live district P and labels use the point fit; the pre-registered labels average "
+         f"1,000 bootstrap fits. {gap_txt} If this workbook and the scripts disagree, the scripts win.", None),
         ("Sources", "bold"),
         ("ANALYSIS_PLAN.md (locked c328425, amended 5fad8e6); analysis commit 319a03b; results.json. Built by "
-         "04_calculator.py; '--check' compares every live value at the base inputs with results.json.", None)]
+         f"04_calculator.py. At the base inputs, '--check' compares {CHECKED}.", None)]
     for i, (text, kind) in enumerate(lines):
         c = put(AB, 3 + i, 1, text, kind)
         c.alignment = Alignment(wrap_text=True, vertical="top")
@@ -628,12 +681,18 @@ def build():
 
 
 def check():
-    """Compare Excel's recalculated values at the base inputs with results.json."""
+    """Compare Excel's recalculated values at the base inputs with results.json and Python (see CHECKED).
+    Needs only the committed results.json and workbook; out/ adds the posterior-mean comparison."""
     wb = load_workbook(XLSX, data_only=True)
     bad = []
 
     def eq(label, got, want, tol=1e-6):
-        ok = (got == want) if isinstance(want, str) else (got is not None and abs(float(got) - float(want)) <= tol * max(1, abs(want)))
+        if isinstance(want, float) and math.isinf(want):
+            want = 1.0  # the sheet stores "never pays" as 1
+        try:
+            ok = got == want if isinstance(want, str) else abs(float(got) - want) <= tol * max(1, abs(want))
+        except (TypeError, ValueError):  # blank or text where a number is expected
+            ok = False
         if not ok:
             bad.append(f"{label}: workbook {got!r} vs results {want!r}")
         return ok
@@ -645,8 +704,10 @@ def check():
             if isinstance(c.value, str) and c.value.startswith("#")]
     bad += [f"Excel error {e}" for e in errs]
     th = S7["thresholds"]
+    eq("D", val("Threshold", "B3"), th["D"])
     eq("r_d*", val("Threshold", "B5"), th["r_d_star"])
     eq("r_c at threshold", val("Threshold", "B6"), th["r_c_at_threshold"])
+    eq("r_p at threshold", val("Threshold", "B7"), th["r_p_at_threshold"])
     eq("constant-prepaid threshold", val("Threshold", "B9"), th["constant_prepaid_threshold"])
     for i, (k, v) in enumerate(th["r_d_star_range_ends"].items()):
         eq(f"r_d* {k}", val("Threshold", f"B{14 + i}"), v)
@@ -665,8 +726,13 @@ def check():
     for j, v in enumerate(("0.05", "0.1", "0.2")):
         eq(f"power n {v}", val("Test size", f"B{21 + j}"), PW["by_delta_c"][v]["n_per_arm"])
         eq(f"power days {v}", val("Test size", f"C{21 + j}"), PW["by_delta_c"][v]["days"])
+    eq("variance, control", val("Test size", "B7"), PW["var_control"])
+    eq("variance, prepaid-only", val("Test size", "B9"), PW["var_prepaid_only"])
+    eq("delta_min main", val("Test size", "B11"), PW["by_delta_c"]["0.1"]["delta_min"])
     eq("power n main", val("Test size", "B13"), PW["by_delta_c"]["0.1"]["n_per_arm"])
     eq("power days main", val("Test size", "B14"), PW["main_days"])
+    eq("over 90 days", val("Test size", "B15"), "yes" if PW["impractical_over_90_days"] else "no")
+    eq("pincode multiplier", val("Test size", "B16"), PW["pincode_cluster_multiplier_lower_bound"])
     eq("pincode n", val("Test size", "B17"), PW["n_per_arm_pincode_cluster_lower_bound"])
     ref = S7["policy_curve"]["curves"]["base"]
     pc = wb["Policy curve"]
@@ -677,15 +743,28 @@ def check():
         if not np.allclose(got, ref[key], atol=6e-5, rtol=0):
             bad.append(f"policy curve {key}: max diff {np.max(np.abs(got - np.array(ref[key]))):.2e}")
     di = wb["Districts"]
-    eq("live candidates", di["C3"].value, 0)
-    eq("live watch", di["D3"].value, 0)
-    named = pd.read_csv(OUT / "named_districts.csv")
-    live_p = np.array([di[f"M{7 + i}"].value for i in range(len(named))], float)
-    print(f"Live P (point fit): max {live_p.max():.4f}; pre-registered P max {named['P'].max():.4f}")
+    rows = range(7, 7 + S6["named_districts"])
+    col = lambda c: np.array([di[f"{c}{r}"].value for r in rows], float)  # noqa: E731
+    want_p = point_P(col("D"), col("C"), col("F"), th["r_d_star"])  # y, n, mu_g as pasted
+    for r, w in zip(rows, want_p):
+        eq(f"live P Districts!M{r}", di[f"M{r}"].value, float(w))
+    lab = labels(want_p)
+    eq("live candidates", di["C3"].value, int((lab == "candidate").sum()))
+    eq("live watch", di["D3"].value, int((lab == "watch").sum()))
+    msg = f"Live P (point fit): max {np.max(want_p):.4f}"
+    if (OUT / "named_districts.csv").exists():
+        named = pd.read_csv(OUT / "named_districts.csv")
+        post = dict(zip(zip(named["state"], named["district"]), named["post_mean"]))
+        for r in rows:
+            eq(f"posterior mean Districts!G{r}", di[f"G{r}"].value, post.get((di[f"A{r}"].value, di[f"B{r}"].value)))
+        msg += f"; pre-registered P max {named['P'].max():.4f}"
+    else:
+        msg += "; out/named_districts.csv not found, so posterior means were not compared"
+    print(msg)
     if bad:
         print("MISMATCHES:\n  " + "\n  ".join(bad))
         sys.exit(1)
-    print(f"All checks passed: every live value at the base inputs matches results.json ({len(errs)} Excel errors).")
+    print(f"All checks passed at the base inputs ({len(errs)} Excel errors). Compared: {CHECKED}.")
 
 
 if __name__ == "__main__":

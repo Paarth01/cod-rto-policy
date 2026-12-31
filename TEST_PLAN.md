@@ -1,6 +1,6 @@
 # Test plan: COD fee, prepaid discount and prepaid-only in the top-risk band
 
-**Status:** this document turns section 8 of [ANALYSIS_PLAN.md](ANALYSIS_PLAN.md) into a launch checklist. It adds no new decisions; if the two ever disagree, the plan wins.
+**Status:** this document turns section 8 of [ANALYSIS_PLAN.md](https://github.com/Paarth01/cod-rto-policy/blob/main/ANALYSIS_PLAN.md) into a launch checklist. It adds no new decisions; if the two ever disagree, the plan wins.
 - **The plan's commits:** locked `c328425`, amended `5fad8e6`, and again in `319a03b`.
 - **Fields to fill:** every field marked **[set before launch]** is filled in and committed before the first customer is randomised. After that it is never changed.
 - **Where the 2022 numbers come from:** [results.json](results.json). They size the test; they do not choose its population.
@@ -12,14 +12,30 @@
 - **Why now:** in the 2022 data, April district risk ranked May orders better than chance (lift 1.42, 95% interval 1.21–1.66). In the top-risk band, prepaid-only pays only if c is at least 0.78 at the base inputs, or 0.81 at the lift's 2.5th percentile. The 0.78 is conditional on passing and optimistic when the pass is marginal. No district was a candidate for restriction. c is the input nobody has measured.
 
 ## 2. Before launch
+
 | # | Step | Owner | Done |
 |---|---|---|---|
-| 1 | **Re-run plan section 5** on the latest 3 complete months: fit on the first two, score the third. It passes only if the 2.5th percentile of the 10,000 bootstrap lifts is above 1 **and** G_band ≥ 10. A fail or an inconclusive result means branch A (section 3). The scripts are tied to the 2022 files: input hashes in `01_build.py` and `common.py`; file name, column names and date format in `01_build.py`; status strings and window dates in `sql/01_clean.sql`; `DAYS = 62` in `03_policy.py`. Adapt only these inputs, not the method, and commit the adapted copy before running it. | Analyst | ☐ |
+| 1 | **Re-run plan section 5** on the latest 3 complete months: fit on the first two, score the third. It passes only if the 2.5th percentile of the 10,000 bootstrap lifts is above 1 **and** G_band ≥ 10. A fail or an inconclusive result means branch A (section 3). The scripts are tied to the 2022 files; adapt them as listed below, not the method, and commit the adapted copy before running it. | Analyst | ☐ |
 | 2 | **Define the branch B population** (rules below). | Analyst | ☐ |
 | 3 | **Fix the inputs** and record them below: λ and δ from finance's ₹ values; the fee f and discount d; guardrail tolerances; the randomisation unit. | Finance, payments | ☐ |
 | 4 | **Get legal sign-off** for the fee arm (the fee must be shown with the item price before the payment step) and for randomised discounts. Apply the fallbacks in section 3. The plan has none for a cleared fee with an uncleared discount; see section 3. | Legal | ☐ |
 | 5 | **Size the test** at the platform's own volume and payment-step conversion p, using the formula in section 6. The calculator's Test size sheet only shows the 2022 scale: it sizes branch B with r, daily orders, arms and α pasted from `results.json` (grey cells, not inputs), so it cannot size the platform's test or branch A. | Analyst | ☐ |
 | 6 | **Commit** this file with every field filled, and commit the test's analysis script, before the first customer is randomised. | Analyst | ☐ |
+
+**Adapting the scripts, step 1:** the 2022 files are fixed by the hashes in `results.json`, so make these changes in the adapted copy only.
+- **Inputs:**
+  - input hashes in `01_build.py` and `common.py`;
+  - the input file names (`archive.zip`, `Amazon Sale Report.csv`, `pincode.csv`) in both `01_build.py` and `common.check_hashes()`;
+  - column names and date format in `01_build.py`;
+  - status strings and window dates in `sql/01_clean.sql`;
+  - `DAYS = 62` in `03_policy.py`.
+- **A window start:** `sql/01_clean.sql` has only upper date cut-offs, because the 2022 file starts on 31 Mar 2022. Add a start-date bound to both `in_window` and the `period` CASE. Without it, every order dated before the window falls into the fit months and the section-6 fit.
+- **Guards to add before running.** The 2022 code lacks them; none would have changed a 2022 result.
+  - **Empty state group:** stop with an error if any of the 19 state groups has no district in a fit (section 5's first two months, or section 6's three). The 2022 code leaves that group's μ_g at its start value of 0.5, with no warning. It then uses that value as the score for the group's no-district cell and for its districts with no orders in the fit months, and as the rate of its no-district orders in the policy curve. The plan has no rule for this case, so one must be set by a dated entry in the plan's change log before going on.
+  - **Factor tests in `02_rto.py`:** write the section-5 result before the section-6 factor tests run, so a failure there cannot block it. Tied value-quartile cut points make `pd.cut` fail: use the unique cut points, label the bins that remain, use those labels in the factor test and the descriptive model, and report the number of bins. A level with no orders makes the score test fail on a singular matrix: drop it and report it, and if fewer than 2 levels remain, skip that factor (no p-value, left out of the Benjamini-Hochberg adjustment). The secondary factors do not decide the branch.
+  - **Build fingerprint:** have `01_build.py` write its own SHA-256 and that of `sql/01_clean.sql` into `cod_rto.db`, and have the analysis scripts compare them with the current files before reading the database. The 2022 code hashes those two files only when results are written, so a database built by older code would pass.
+  - **Synthetic switch:** stop unless `COD_SYNTHETIC` is unset or a non-empty integer seed. The 2022 code treats an empty value as a real run.
+- **Nothing else:** adapt only these, not the method.
 
 **The branch B population, step 2:**
 - **Who is in it:** customers reaching the payment step with a delivery pincode in either:

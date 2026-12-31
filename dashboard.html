@@ -70,7 +70,7 @@ html{scrollbar-color:color-mix(in srgb,var(--fg) 45%,transparent) transparent}
 .btn:hover{background:var(--fg);color:rgb(var(--milk))}
 :root[data-theme=dark] .btn:hover{color:#16171a}
 .btn svg{width:15px;height:15px}
-.btn[disabled]{opacity:.45;cursor:not-allowed;background:repeating-linear-gradient(135deg,transparent 0 4px,color-mix(in srgb,var(--fg) 10%,transparent) 4px 5px)}
+.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed;background:repeating-linear-gradient(135deg,transparent 0 4px,color-mix(in srgb,var(--fg) 10%,transparent) 4px 5px)}
 .chip{display:inline-flex;align-items:center;gap:6px;font:12px/1 var(--f-mono);padding:6px 8px;border:1px solid color-mix(in srgb,var(--fg) 35%,transparent);border-radius:2px;text-decoration:none}
 .chip svg{width:14px;height:14px}
 .chip.bad{border:2px solid var(--vermilion)}
@@ -285,9 +285,12 @@ svg .halo{paint-order:stroke;stroke:rgb(var(--milk));stroke-width:3px;stroke-lin
 @media (forced-colors:active){.tab{border:1px solid CanvasText}.hole{forced-color-adjust:none}}
 @media print{
   body{background:#fff!important;color:#000}
-  :root,:root[data-theme]{--fg:#000!important;--fg-2:#333!important;--board:#fff!important;--leaf-a:1!important}
+  :root,:root[data-theme]{--fg:#000!important;--fg-2:#333!important;--board:#fff!important;--leaf-a:1!important;--cut-ink:#000!important}
+  svg .halo{stroke:#fff!important}
+  svg text.tag-ink{fill:#fff!important}
+  .tag.candidate{background:none!important;color:#000!important;border:2px solid #000;padding:1px 4px 1px 2px}
   .numbers .tbl-wrap{max-height:none}
-  .rail,.punch,.actions,.tpl-summary,input[type=range],.controls,.next,.skip,.tip,.toast{display:none!important}
+  .rail,.punch,.actions,.tpl-summary,input[type=range],.controls,.next,.skip,.tip,.toast,#d-more,#reset{display:none!important}
   .manual{display:block;padding:0}
   .leaf{background:#fff!important;box-shadow:none;padding:0}
   .template .windows{display:grid!important;grid-template-columns:repeat(6,1fr)}
@@ -350,7 +353,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       <div class="legend-line"><span><span class="swatch sw-band"></span>The plan's range for the input</span><span><span class="swatch sw-base"></span>The pre-registered base value</span><span>Moving any input away from base gives an illustration, not the pre-registered result.</span></div>
     </section>
     <div class="errata" id="errata" role="alert" hidden><b>Erratum</b><span id="errata-text"></span></div>
-    <div class="errata" id="selfcheck-err" role="alert" hidden><b>Erratum</b><span>The page's recomputation does not match results.json at the base inputs. See Method, Self-check.</span></div>
+    <div class="errata" id="selfcheck-err" role="alert" hidden><b>Erratum</b><span>The page's recomputation does not match the analysis output (results.json and out/named_districts.csv) at the base inputs. See Method, Self-check.</span></div>
     <div class="sr" id="announce" aria-live="polite"></div>
 
     <main id="content" tabindex="-1">
@@ -358,7 +361,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 <!-- ===== ANSWER ===== -->
 <section class="division" id="answer" data-hue="answer" aria-labelledby="h-answer">
   <h2 id="h-answer">Where does cash on delivery cost more than it earns?</h2>
-  <p class="lede" id="a-lede">Nowhere the data can detect. Keep COD everywhere for now, and test prepaid options in the riskiest places first: whether prepaid-only ever pays turns on one number nobody has measured.</p>
+  <p class="lede" id="a-lede">Nowhere the data can detect. Keep COD everywhere for now. If the ranking test passes again on the latest three months and legal clears the arms, test prepaid options in the riskiest places first; otherwise, test a COD fee against control on all COD-eligible orders. Whether prepaid-only ever pays turns on one number nobody has measured.</p>
   <div class="block signature">
     <h3>All 123 districts against break-even</h3>
     <div class="body">
@@ -381,7 +384,8 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
         <article class="finding" aria-labelledby="f2">
           <h3 id="f2">No district is detectably above break-even</h3>
           <span class="big"><span id="a-cw"></span><small> of 123 flagged</small></span>
-          <p>Prepaid-only pays where a district's RTO rate tops <b id="a-T"></b>. The closest is <span id="a-top"></span>.</p>
+          <p id="a-Tp">Prepaid-only pays where a district's RTO rate tops <b id="a-T"></b>. The closest is <span id="a-top"></span>.</p>
+          <p id="a-Tno" hidden></p>
           <div class="tagline" id="a-state1"></div>
         </article>
         <article class="finding" aria-labelledby="f3">
@@ -448,7 +452,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     <h3>The break-even rate</h3>
     <div class="body">
       <div class="formula" id="e-formula"></div>
-      <p class="small" style="margin-top:8px">Keeping a COD order is worth 1 − r<sub>c</sub>(1 + λ); switching it is worth c[(1 + δ)(1 − ρr<sub>p</sub>) − λρr<sub>p</sub>]. A district's rate splits into COD and prepaid parts as r<sub>p</sub> = r ÷ D and r<sub>c</sub> = k·r ÷ D. If Q ≤ 0, prepaid-only never pays; if c(1 + δ) ≥ 1, switching always pays.</p>
+      <p class="small" style="margin-top:8px">Keeping a COD order is worth 1 − r<sub>c</sub>(1 + λ); switching it is worth c[(1 + δ)(1 − ρr<sub>p</sub>) − λρr<sub>p</sub>]. A district's rate splits into COD and prepaid parts as r<sub>p</sub> = r ÷ D and r<sub>c</sub> = k·r ÷ D. If Q ≤ 0, the plan treats prepaid-only as never paying; strictly, if c(1 + δ) > 1 as well, switching pays where r is below D[c(1 + δ) − 1] ÷ (−Q). If Q > 0 and c(1 + δ) ≥ 1, switching always pays.</p>
       <div class="tbl-wrap" style="margin-top:14px"><table id="e-inputs"><thead><tr><th class="l">Input</th><th>Now</th><th>Base</th><th>Plan range</th><th class="l">Source</th></tr></thead><tbody></tbody></table></div>
     </div>
   </div>
@@ -506,6 +510,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     <h3>What it is shrunk towards</h3>
     <div class="body">
       <figure class="fig"><svg class="chart" id="groups" role="img" aria-labelledby="grp-cap"></svg><figcaption id="grp-cap"></figcaption></figure>
+      <details class="numbers"><summary>Show the numbers</summary><div id="grp-tbl"></div></details>
     </div>
   </div>
   <div class="block">
@@ -581,6 +586,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     <h3>Each input at the end of its range</h3>
     <div class="body">
       <figure class="fig"><svg class="chart" id="ends" role="img" aria-labelledby="ends-cap"></svg><figcaption id="ends-cap"></figcaption></figure>
+      <details class="numbers"><summary>Show the numbers</summary><div id="ends-tbl"></div></details>
     </div>
   </div>
   <div class="block">
@@ -614,13 +620,15 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
   </div>
   <div class="block">
     <h3>Fingerprints</h3>
-    <div class="body"><div class="tbl-wrap"><table id="m-sha"><thead><tr><th class="l">File</th><th class="l">SHA-256 recorded in results.json</th></tr></thead><tbody></tbody></table></div><p class="small mono" id="m-versions" style="margin-top:8px"></p></div>
+    <div class="body"><div class="tbl-wrap"><table id="m-sha"><thead><tr><th class="l">File</th><th class="l">SHA-256</th><th class="l">Recorded in</th></tr></thead><tbody></tbody></table></div>
+      <p class="small" style="margin-top:8px">Four of the hashes in results.json (common.py, 02_rto.py, 03_policy.py and ANALYSIS_PLAN.md) are of copies with Windows (CRLF) line endings. Git stores LF, so those four files on GitHub match only after converting LF to CRLF; 01_build.py and sql/01_clean.sql match as stored. See <a href="https://github.com/Paarth01/cod-rto-policy#checking-the-pre-registration">Checking the pre-registration</a> in the README.</p>
+      <p class="small mono" id="m-versions" style="margin-top:8px"></p></div>
   </div>
   <div class="block">
     <h3>Limits</h3>
     <div class="body prose"><ul>
       <li>One seller, one category family (women's ethnic and western wear), two months of 2022, Easy Ship orders only.</li>
-      <li>The COD share s and the ratio k come from other businesses (Meesho's disclosures, logistics vendors) and other years; c, λ, δ and ρ have no source.</li>
+      <li>The COD share s and the ratio k come from other businesses (Meesho's disclosures, logistics vendors) and other years; c, λ and δ have no source, and ρ is an assumption.</li>
       <li>The same COD share is assumed in every district; districts follow a postal directory that predates Andhra Pradesh's 2022 split.</li>
       <li>"No candidate district" means none is detectable at these volumes, not that none exists.</li>
       <li>An Amazon Easy Ship seller cannot switch COD off, according to unverified seller-forum replies: the recommendation is for whoever controls checkout.</li>
@@ -633,7 +641,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 </section>
 
     </main>
-    <footer class="foot"><span>Built from results.json</span><span id="foot-commit"></span><span>Works offline · no tracking · no network requests</span></footer>
+    <footer class="foot"><span>Built from results.json, out/ and cod_rto.db</span><span id="foot-commit"></span><span>Works offline · no tracking · no network requests</span></footer>
   </div>
   <nav class="rail" id="rail" aria-label="Sections"></nav>
 </div>
@@ -870,7 +878,17 @@ const counts = P => { let c = 0, w = 0, s = 0; for (const x of P) { s += x; cons
 const isBase = () => INPUTS.every(i => Math.abs(state.p[i.key] - BASE[i.key]) < 1e-9);
 /** A break-even rate that can be drawn: finite and below 100% (no district rate can exceed 100%). */
 const drawable = T => isFinite(T) && T < 1;
-const describeT = T => T === Infinity ? "never (Q ≤ 0)" : T >= 1 ? "above 100% (never pays)" : T === 0 ? "0% (always pays)" : pct(T, 1);
+const describeT = T => T === Infinity ? "none (Q ≤ 0)" : T >= 1 ? "100% or more" : T === 0 ? "0% (always pays)" : pct(T, 1);
+const Qof = p => (1 + p.lam) * p.k - p.c * p.rho * (1 + p.delta + p.lam);
+/** No drawable break-even rate (T infinite or at least 100%): [short label, sentence]. Logic.rdStar treats Q ≤ 0 as
+ *  "never pays", as the plan does; when c(1 + δ) > 1 as well, switching pays where r < D[c(1 + δ) − 1] ÷ (−Q). */
+function noLine(T, p) {
+  if (isFinite(T)) return ["break-even 100% or more", "At these inputs the break-even rate is 100% or more, so prepaid-only pays in no district."];
+  const g = p.c * (1 + p.delta) - 1, Q = Qof(p);
+  if (g <= 0) return ["prepaid-only never pays", "At these inputs Q ≤ 0 and c(1 + δ) ≤ 1, so prepaid-only pays in no district."];
+  const r = Q < 0 ? L.D(p) * g / -Q : Infinity, below = r < 1 ? `below ${pct(r)}` : "at every rate";
+  return [`Q ≤ 0: switching pays ${below}`, `At these inputs Q ≤ 0, which the plan treats as prepaid-only never paying. But c(1 + δ) > 1 here, so switching would pay ${r < 1 ? `where a district's RTO rate is below D[c(1 + δ) − 1] ÷ (−Q) = ${pct(r)}` : "at every district RTO rate"}.`];
+}
 const status = () => isBase() ? `<span class="status"><span class="hole" aria-hidden="true"></span>Pre-registered base inputs</span>` : `<span class="status illus"><span class="hole open" aria-hidden="true"></span>Illustration at your inputs, not the pre-registered result</span>`;
 const on = id => state.section === id;
 
@@ -942,7 +960,8 @@ function buildTemplate() {
       setInput(inp.key, v, "box"); commit(); announceSoon();
     });
   });
-  $("#reset").addEventListener("click", () => {
+  $("#reset").addEventListener("click", e => {
+    if (e.currentTarget.getAttribute("aria-disabled") === "true") return;  // aria-disabled, not disabled: the button keeps focus
     state.p = { ...BASE }; errata(null); $$(".cut input").forEach(b => { b.removeAttribute("aria-invalid"); b.removeAttribute("aria-errormessage"); });
     syncTemplate(); update(true); commit(); announceSoon();
   });
@@ -969,7 +988,7 @@ function syncTemplate() {
     $("#tpl-state").innerHTML = base ? `<span class="hole" aria-hidden="true"></span>Pre-registered base inputs` :
       `<span class="hole open" aria-hidden="true"></span>Your inputs: an illustration, not the pre-registered result`;
   }
-  $("#reset").disabled = base;
+  $("#reset").setAttribute("aria-disabled", base);
 }
 function setInput(key, v, from) {
   state.p[key] = v;
@@ -1013,6 +1032,8 @@ function renderFast(T) {
   $("#a-clb").textContent = clb == null ? "never pays" : pct(clb, 0);
   $("#a-cin").textContent = pct(p.c, 0);
   $("#a-T").textContent = describeT(T);
+  $("#a-Tp").hidden = !drawable(T); $("#a-Tno").hidden = drawable(T);
+  if (!drawable(T)) $("#a-Tno").textContent = noLine(T, p)[1];
   $("#a-state1").innerHTML = status(); $("#a-state2").innerHTML = status();
   if (on("economics")) renderEconomics(T);
   if (on("test")) renderTest();
@@ -1024,8 +1045,8 @@ function renderSlow() {
   $("#f2").textContent = c + w === 0 ? (isBase() ? "No district is detectably above break-even" : "No district is detectably above break-even at your inputs")
     : `${c + w} district${c + w === 1 ? "" : "s"} flagged at your inputs`;
   $("#a-lede").textContent = isBase()
-    ? "Nowhere the data can detect. Keep COD everywhere for now, and test prepaid options in the riskiest places first: whether prepaid-only ever pays turns on one number nobody has measured."
-    : `At your inputs, an illustration rather than the pre-registered result, ${c + w === 0 ? "no district is flagged either" : `${c + w} of 123 districts would be flagged (${c} candidate, ${w} watch)`}. The pre-registered answer, at the base inputs, is to keep COD everywhere and test prepaid options in the riskiest places first.`;
+    ? "Nowhere the data can detect. Keep COD everywhere for now. If the ranking test passes again on the latest three months and legal clears the arms, test prepaid options in the riskiest places first; otherwise, test a COD fee against control on all COD-eligible orders. Whether prepaid-only ever pays turns on one number nobody has measured."
+    : `At your inputs, an illustration rather than the pre-registered result, ${c + w === 0 ? "no district is flagged either" : `${c + w} of 123 districts would be flagged (${c} candidate, ${w} watch)`}. The pre-registered answer, at the base inputs, is to keep COD everywhere, and to test prepaid options in the riskiest places first only if the ranking test passes again and legal clears the arms.`;
   let top = 0; D_.forEach((d, i) => { if (cur.P[i] > cur.P[top] || (cur.P[i] === cur.P[top] && d.post > D_[top].post)) top = i; });
   const t = D_[top];
   $("#a-top").textContent = `${title(t.district)} (${title(t.state)}): estimated ${pct(t.post)}, a ${pct(cur.P[top], 1)} chance of being above it`;
@@ -1038,10 +1059,11 @@ function renderStrip() {
   const svg = $("#strip"), W = widthOf(svg), H = 150, m = { l: 4, r: 12, t: 36, b: 26 };
   clear(svg); svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   const T = cur.T, xmax = Math.max(0.25, drawable(T) ? Math.min(0.6, T * 1.18) : 0.25), x = v => m.l + (W - m.l - m.r) * Math.min(v, xmax) / xmax;
+  const inScale = drawable(T) && T <= xmax;
   const ax = el("g", { class: "axis" }, svg);
   el("line", { x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b }, ax);
   for (let v = 0; v <= xmax + 1e-9; v += 0.05) { el("line", { x1: x(v), x2: x(v), y1: H - m.b, y2: H - m.b + 4 }, ax); txt(svg, x(v), H - 6, pct(v, 0), { class: "tick", "text-anchor": "middle" }); }
-  if (drawable(T) && T > 0) el("rect", { x: x(T), y: m.t - 10, width: Math.max(0, W - m.r - x(T)), height: H - m.b - m.t + 10, fill: "url(#hatch)", color: "currentColor", opacity: 0.25 }, svg);
+  if (inScale && T > 0) el("rect", { x: x(T), y: m.t - 10, width: Math.max(0, W - m.r - x(T)), height: H - m.b - m.t + 10, fill: "url(#hatch)", color: "currentColor", opacity: 0.25 }, svg);
   const g = el("g", {}, svg);
   D_.forEach((d, i) => {
     const lab = L.label(cur.P[i]);
@@ -1050,13 +1072,15 @@ function renderStrip() {
   el("line", { x1: x(DATA.rbar), x2: x(DATA.rbar), y1: m.t - 4, y2: H - m.b, stroke: "currentColor", "stroke-dasharray": "1 3" }, svg);
   txt(svg, x(DATA.rbar) - 5, m.t + 2, "average " + pct(DATA.rbar), { class: "tick halo", "text-anchor": "end" });
   const { c, w } = counts(cur.P);
-  if (drawable(T)) {
+  if (inScale) {
     perforation(svg, x(T), m.t - 14, H - m.b, null);
     const left = x(T) > W - 190;
     txt(svg, left ? x(T) - 8 : x(T) + 8, m.t - 18, "BREAK-EVEN " + pct(T), { class: "disp halo", "font-size": 17, "text-anchor": left ? "end" : "start" });
     txt(svg, left ? x(T) - 8 : x(T) + 8, m.t - 2, c + w === 0 ? "NO DISTRICT PAST THE LINE" : `${c} CANDIDATE · ${w} WATCH`, { class: "disp halo", "font-size": 11, "text-anchor": left ? "end" : "start" });
-  } else txt(svg, W - m.r, m.t - 14, "PREPAID-ONLY NEVER PAYS AT THESE INPUTS", { class: "disp", "font-size": 14, "text-anchor": "end" });
-  $("#strip-cap").textContent = `Each mark is one of the 123 districts with at least 30 orders, at its estimated RTO rate; taller, heavier marks are flagged. ${c + w === 0 ? "All of them sit left of" : `${c + w} are flagged against`} the break-even rate of ${describeT(T)}${isBase() ? " (pre-registered base inputs)" : " (an illustration at your inputs)"}. The dotted line is the ${pct(DATA.rbar)} average.`;
+  } else txt(svg, W - m.r, m.t - 14, drawable(T) ? `BREAK-EVEN → ${pct(T)}, OFF SCALE` : noLine(T, state.p)[0].toUpperCase(), { class: "disp", "font-size": 14, "text-anchor": "end" });
+  $("#strip-cap").textContent = `Each mark is one of the 123 districts with at least 30 orders, at its estimated RTO rate; taller, heavier marks are flagged. ${drawable(T)
+    ? `${c + w === 0 ? "All of them sit left of" : `${c + w} are flagged against`} the break-even rate of ${describeT(T)}${inScale ? "" : ", off the right of the scale"}${isBase() ? " (pre-registered base inputs)" : " (an illustration at your inputs)"}.`
+    : noLine(T, state.p)[1] + " This is an illustration, not the pre-registered result."} The dotted line is the ${pct(DATA.rbar)} average.`;
 }
 
 function renderDistrictsKV(c, w, s) {
@@ -1091,12 +1115,12 @@ function renderDistricts() {
   const W = widthOf(host), narrow = W < 560, labW = narrow ? 118 : 210, rightW = narrow ? 64 : 120, rowH = 20, m = { t: 34, b: 30 }, H = m.t + rows.length * rowH + m.b;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   const T = cur.T, maxQ = Math.max(...rows.map(i => Math.max(D_[i].q95, D_[i].y / D_[i].n))), xmax = Math.max(0.25, Math.min(0.6, Math.max(drawable(T) ? T * 1.12 : 0, maxQ * 1.05)));
-  const x0 = labW, x1 = W - rightW, x = v => x0 + (x1 - x0) * Math.min(v, xmax) / xmax;
+  const x0 = labW, x1 = W - rightW, x = v => x0 + (x1 - x0) * Math.min(v, xmax) / xmax, inScale = drawable(T) && T <= xmax;
   const grid = el("g", { class: "grid" }, svg);
   for (let v = 0; v <= xmax + 1e-9; v += 0.05) { el("line", { x1: x(v), x2: x(v), y1: m.t - 6, y2: H - m.b }, grid); txt(svg, x(v), H - m.b + 16, pct(v, 0), { class: "tick", "text-anchor": "middle" }); }
   txt(svg, x0, m.t - 22, "RTO rate", { class: "tick" });
   txt(svg, W, m.t - 22, narrow ? "P(above)" : "P(above) · label", { class: "tick", "text-anchor": "end" });
-  if (drawable(T) && T > 0) el("rect", { x: x(T), y: m.t - 6, width: Math.max(0, x1 - x(T)), height: rows.length * rowH + 6, fill: "url(#hatch)", color: "currentColor", opacity: 0.16 }, svg);
+  if (inScale && T > 0) el("rect", { x: x(T), y: m.t - 6, width: Math.max(0, x1 - x(T)), height: rows.length * rowH + 6, fill: "url(#hatch)", color: "currentColor", opacity: 0.16 }, svg);
   const gRows = el("g", {}, svg);
   rows.forEach((i, r) => {
     const d = D_[i], y = m.t + r * rowH + rowH / 2, lab = L.label(cur.P[i]), raw = d.y / d.n;
@@ -1118,8 +1142,8 @@ function renderDistricts() {
   });
   el("line", { x1: x(DATA.rbar), x2: x(DATA.rbar), y1: m.t - 6, y2: H - m.b, stroke: "currentColor", "stroke-dasharray": "1 3", opacity: 0.8 }, svg);
   txt(svg, x(DATA.rbar) + 4, H - m.b - 4, "average", { class: "tick halo" });
-  if (drawable(T)) perforation(svg, x(T), m.t - 8, H - m.b, "break-even " + pct(T), x1);
-  else txt(svg, x1, m.t - 8, "never pays", { class: "mono", "text-anchor": "end", "font-size": 11.5 });
+  if (inScale) perforation(svg, x(T), m.t - 8, H - m.b, "break-even " + pct(T), x1);
+  else txt(svg, x1, m.t - 8, drawable(T) ? `break-even → ${pct(T)}, off scale` : noLine(T, state.p)[0], { class: "mono", "text-anchor": "end", "font-size": 11.5 });
   svg.addEventListener("keydown", e => {
     const n = rows.length, a = rows.indexOf(state.activeId);
     if (["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) {
@@ -1152,13 +1176,15 @@ const tagHTML = lab => lab === "candidate" ? `<span class="tag candidate"><span 
 
 function readNum(sel, lo, hi, fallback) {
   const box = $(sel), raw = parseFloat(box.value);
-  const v = isFinite(raw) ? Math.min(hi, Math.max(lo, raw)) : fallback, bad = !isFinite(raw) ? box.value.trim() !== "" : v !== raw;
-  if (bad) box.setAttribute("aria-invalid", "true"); else box.removeAttribute("aria-invalid");
+  // type=number reports an empty and an unparsable entry alike as "": raw is then NaN, which never equals v, so both count as bad.
+  const v = isFinite(raw) ? Math.min(hi, Math.max(lo, raw)) : fallback, bad = v !== raw;
+  if (bad) { box.setAttribute("aria-invalid", "true"); box.setAttribute("aria-errormessage", box.id + "-err"); }
+  else { box.removeAttribute("aria-invalid"); box.removeAttribute("aria-errormessage"); }
   return { v, bad };
 }
 function renderEconomics(T) {
-  const p = state.p, band = DATA.band, Dv = L.D(p), Q = (1 + p.lam) * p.k - p.c * p.rho * (1 + p.delta + p.lam);
-  $("#e-formula").innerHTML = `<span>r<sub>d</sub>* = D·[1 − c(1 + δ)] ÷ Q</span> <span>= ${num(Dv, 3)} × [1 − ${num(p.c, 2)} × ${num(1 + p.delta, 2)}] ÷ ${num(Q, 3)}</span> <span>= <b>${describeT(T)}</b></span><br><span>D = s·k + 1 − s = ${num(Dv, 3)}</span> · <span>Q = (1 + λ)k − cρ(1 + δ + λ) = ${num(Q, 3)}</span>${drawable(T) && T > 0 ? ` · <span>at the threshold r<sub>c</sub> = ${pct(Math.min(1, p.k * T / Dv))}, r<sub>p</sub> = ${pct(T / Dv)}</span>` : ""}`;
+  const p = state.p, band = DATA.band, Dv = L.D(p), Q = Qof(p);
+  $("#e-formula").innerHTML = `<span>r<sub>d</sub>* = D·[1 − c(1 + δ)] ÷ Q</span> <span>= ${num(Dv, 3)} × [1 − ${num(p.c, 2)} × ${num(1 + p.delta, 2)}] ÷ ${num(Q, 3)}</span> <span>= <b>${describeT(T)}</b></span><br><span>D = s·k + 1 − s = ${num(Dv, 3)}</span> · <span>Q = (1 + λ)k − cρ(1 + δ + λ) = ${num(Q, 3)}</span>${drawable(T) && T > 0 ? ` · <span>at the threshold r<sub>c</sub> = ${pct(Math.min(1, p.k * T / Dv))}, r<sub>p</sub> = ${pct(T / Dv)}</span>` : ""}${drawable(T) ? "" : "<br>" + noLine(T, p)[1]}`;
   $("#e-inputs tbody").innerHTML = INPUTS.map(i => `<tr><td><b>${i.sym}</b> · ${i.what}</td><td class="mono nw">${fmtIn(i, p[i.key])}</td><td class="nw">${fmtIn(i, BASE[i.key])}</td><td class="nw">${fmtIn(i, DATA.ranges[i.key][0])} – ${fmtIn(i, DATA.ranges[i.key][1])}</td><td class="l small">${i.src}</td></tr>`).join("");
   const cs = L.cStar(band.r, p), clb = L.cStar(band.rLB, p), net = 1000 * p.s * L.netPerCod(band.r, p), netLB = 1000 * p.s * L.netPerCod(band.rLB, p);
   $("#e-state").innerHTML = status();
@@ -1168,8 +1194,8 @@ function renderEconomics(T) {
   $("#e-bandnote").textContent = `The point version is ${band.label}. A negative net change means keeping COD is worth more.`;
   renderTornado(); renderCurve();
   const f = readNum("#fee", 0, 1, 0), d = readNum("#disc", 0, 1, 0), a = L.aStar(f.v, band.r, p), g = L.gStar(d.v, band.r, p);
-  $("#fd-kv").innerHTML = `<div><dt>COD fee of ${num(f.v, 2)} m</dt><dd>${a >= 1 ? "Pays at any abandonment" : pct(a, 1)}<small>${f.bad ? "the fee must be from 0 to 1 m; using " + num(f.v, 2) + " m. " : ""}${a >= 1 ? "" : "largest share of COD buyers who can abandon before the fee loses money"}</small></dd></div>
-    <div><dt>Prepaid discount of ${num(d.v, 2)} m</dt><dd>${g == null ? "Never pays" : pct(g, 1)}<small>${d.bad ? "the discount must be from 0 to 1 m; using " + num(d.v, 2) + " m. " : ""}${g == null ? "at these inputs the discount costs more than it can save" : "share of COD buyers who must switch to prepaid for it to pay"}</small></dd></div>`;
+  $("#fd-kv").innerHTML = `<div><dt>COD fee of ${num(f.v, 2)} m</dt><dd>${a >= 1 ? "Pays at any abandonment" : pct(a, 1)}<small>${f.bad ? `<span id="fee-err">The fee must be a number from 0 to 1 m; using ${num(f.v, 2)} m.</span> ` : ""}${a >= 1 ? "" : "largest share of COD buyers who can abandon before the fee loses money"}</small></dd></div>
+    <div><dt>Prepaid discount of ${num(d.v, 2)} m</dt><dd>${g == null ? "Never pays" : pct(g, 1)}<small>${d.bad ? `<span id="disc-err">The discount must be a number from 0 to 1 m; using ${num(d.v, 2)} m.</span> ` : ""}${g == null ? "at these inputs the discount costs more than it can save" : "share of COD buyers who must switch to prepaid for it to pay"}</small></dd></div>`;
 }
 
 function renderTornado() {
@@ -1252,7 +1278,7 @@ function renderTest() {
     <div><dt>With pincode clusters</dt><dd>${num(b.nCluster)}<small>at least, per arm, if spillover forces cluster randomisation</small></dd></div>
     <div><dt>Price of measuring c</dt><dd>${num(Math.abs(total), 0)} m<small>${total < 0 ? "forgone" : "gained"} by the prepaid-only arm against control</small></dd></div>`
     : `<div><dt>Customers per arm</dt><dd>—<small>A shift in c changes nothing at these inputs, so it cannot be detected.</small></dd></div>`;
-  $("#t-note").textContent = `${pr.bad ? `p must be from 0.05 to 1; using ${num(pc, 2)}. ` : ""}Sized for prepaid-only against control at the May RTO rate of the band's districts (${pct(pw.r, 2)}; crossing block in full, ${num(pw.population_orders_apr_may)} April–May orders; the band itself is ${pct(DATA.band.r, 2)}), 80% power, intervals at ${legal[2]}. Control would see about ${num(ctrlPrepaidRTO, 0)} prepaid RTOs, ${ctrlPrepaidRTO < 20 ? "fewer than the 20 the plan needs, so k and ρ fall back to their conservative ends (7.1 and 3) and restricting a district would need a larger test" : "enough for the plan to use the test's own k and ρ"}.`;
+  $("#t-note").innerHTML = `${pr.bad ? `<span id="t-p-err">p must be a number from 0.05 to 1; using ${num(pc, 2)}.</span> ` : ""}Sized for prepaid-only against control at the May RTO rate of the band's districts (${pct(pw.r, 2)}; crossing block in full, ${num(pw.population_orders_apr_may)} April–May orders; the band itself is ${pct(DATA.band.r, 2)}), 80% power, intervals at ${legal[2]}. Control would see about ${num(ctrlPrepaidRTO, 0)} prepaid RTOs, ${ctrlPrepaidRTO < 20 ? "fewer than the 20 the plan needs, so k and ρ fall back to their conservative ends (7.1 and 3) and restricting a district would need a larger test" : "enough for the plan to use the test's own k and ρ"}.`;
 }
 
 function renderRanking() {
@@ -1295,6 +1321,7 @@ function renderRanking() {
     });
     el("line", { x1: x(DATA.rbar), x2: x(DATA.rbar), y1: m.t, y2: H - m.b, stroke: "currentColor", "stroke-dasharray": "1 3" }, svg);
     $("#grp-cap").textContent = `Each district is shrunk towards its state group's mean, fitted on April–May (18 named states plus "Other"; dotted line: the ${pct(DATA.rbar)} average). The fitted concentration κ̂ = ${num(DATA.kappa, 0)} acts like ${num(DATA.kappa, 0)} orders of prior weight: a district with far fewer orders stays near its group. Over 1,000 bootstrap refits κ̂ ranged ${num(DATA.boot.kappaP5P95[0], 0)}–${num(DATA.boot.kappaP5P95[1], 0)} (5th–95th percentile; ${DATA.boot.kappaOnBound} refits at the upper bound of 1,000).`;
+    $("#grp-tbl").innerHTML = table(["State group", "Group mean μ<sub>g</sub>"], idx.map(i => [title(DATA.groups[i]), pct(DATA.muG[i], 2)]), "State-group means the districts are shrunk towards, highest first");
   }
   { // weeks
     const svg = $("#weeks"), W = widthOf(svg), H = 200, m = { l: 44, r: 20, t: 16, b: 40 }, wk = DATA.weeks; clear(svg); svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
@@ -1338,7 +1365,7 @@ function renderChecks() {
 let endsToken = 0;
 /** One input at each range end, the others as now. sync = true fills every count at once (printing). */
 function renderEnds(sync) {
-  const token = ++endsToken, p = state.p, rows = INPUTS.flatMap(i => DATA.ranges[i.key].map((v, k) => ({ i, end: k ? "high" : "low", v, T: L.rdStar({ ...p, [i.key]: v }) })));
+  const token = ++endsToken, p = state.p, rows = INPUTS.flatMap(i => DATA.ranges[i.key].map((v, k) => { const pp = { ...p, [i.key]: v }; return { i, end: k ? "high" : "low", v, pp, T: L.rdStar(pp) }; }));
   const svg = $("#ends"), W = widthOf(svg), narrow = W < 560, m = narrow ? { l: 10, r: 60, t: 20, b: 34 } : { l: 170, r: 150, t: 20, b: 34 }, rowH = narrow ? 36 : 22, H = m.t + rows.length * rowH + m.b;
   clear(svg); svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   const fin = rows.filter(r => drawable(r.T)).map(r => r.T), xmax = Math.min(1, Math.max(0.3, ...fin) * 1.08), x = v => m.l + (W - m.l - m.r) * Math.min(v, xmax) / xmax;
@@ -1350,7 +1377,7 @@ function renderEnds(sync) {
     const y = m.t + k * rowH + rowH / 2 + (narrow ? 6 : 0), name = `${r.i.sym} ${r.end} (${fmtIn(r.i, r.v)})`;
     if (narrow) txt(svg, m.l, y - 9, name, { "font-size": 11.5 }); else txt(svg, m.l - 10, y + 4, name, { "text-anchor": "end", "font-size": 12 });
     if (drawable(r.T)) { el("line", { x1: m.l, x2: Math.max(m.l + 1, x(r.T)), y1: y, y2: y, stroke: r.end === "low" ? "var(--t-low)" : "var(--t-high)", "stroke-width": 6 }, svg); txt(svg, Math.min(x(r.T) + 6, W - m.r - 40), y + 4, pct(r.T), { class: "mono halo", "font-size": 11 }); }
-    else txt(svg, m.l + 4, y + 4, "never pays", { class: "mono", "font-size": 11 });
+    else txt(svg, m.l + 4, y + 4, noLine(r.T, r.pp)[0], { class: "mono", "font-size": 11 });
     lbl.push(txt(svg, W, y + 4, "…", { "text-anchor": "end", class: "mono", "font-size": 11 }));
   });
   txt(svg, W, m.t - 6, narrow ? "cand. · watch" : "candidate · watch", { "text-anchor": "end", class: "tick" });
@@ -1359,12 +1386,17 @@ function renderEnds(sync) {
     $("#ends-cap").textContent = (moves.length ? "Districts are flagged only at " + moves.join("; ") + ". " : "No range end flags a district. ") + `Each row is ${isBase() ? "the pre-registered base" : "your inputs"} with one input moved: an illustration, computed with the same labelling as the base result.`;
   };
   const fill = r => { const { c, w } = counts(probs(r.T)); r.cw = [c, w]; return `${c} · ${w}`; };
-  if (sync) { rows.forEach((r, k) => { lbl[k].textContent = fill(r); }); finish(); return; }
+  const numbers = () => { $("#ends-tbl").innerHTML = table(["Input at a range end", "Value", "Break-even r<sub>d</sub>*", "Candidate", "Watch"],
+    rows.map(r => [`${r.i.sym} · ${r.i.name}, ${r.end} end`, fmtIn(r.i, r.v), isFinite(r.T) ? describeT(r.T) : noLine(r.T, r.pp)[0], r.cw ? r.cw[0] : "…", r.cw ? r.cw[1] : "…"]),
+    `Break-even rate and flagged districts with one input at a range end, the others at ${isBase() ? "the pre-registered base" : "your inputs"}`); };
+  numbers();
+  if (sync) { rows.forEach((r, k) => { lbl[k].textContent = fill(r); }); numbers(); finish(); return; }
   let k = 0;
   const step = () => {
     if (token !== endsToken) return;
     const t0 = performance.now();
     while (k < rows.length && performance.now() - t0 < 30) { lbl[k].textContent = fill(rows[k]); k++; }
+    numbers();
     if (k < rows.length) setTimeout(step, 0); else finish();
   };
   $("#ends-cap").textContent = "Counting flagged districts at each range end…";
@@ -1374,8 +1406,9 @@ function renderEnds(sync) {
 function renderMethod(checks) {
   $("#m-check tbody").innerHTML = checks.map(c => `<tr><td>${c.name}</td><td class="l small">${c.src}</td><td class="mono">${c.diff}</td><td class="l"><span class="check-ok"><svg aria-hidden="true"><use href="#${c.ok ? "i-check" : "i-alert"}"/></svg>${c.ok ? "Matches" : "Differs"}</span></td></tr>`).join("");
   $("#m-commits tbody").innerHTML = DATA.meta.planCommits.map(c => `<tr><td class="mono">${c.hash}</td><td class="l mono">${c.date}</td><td class="l">${c.subject}</td></tr>`).join("");
-  const sha = { ...DATA.meta.sha256, ...DATA.meta.inputSha256 };
-  $("#m-sha tbody").innerHTML = Object.entries(sha).map(([f, h]) => `<tr><td class="mono">${f}</td><td class="l mono" style="word-break:break-all">${h}</td></tr>`).join("");
+  const sha = [...Object.entries(DATA.meta.sha256).map(([f, h]) => [f, h, "results.json"]),
+    ...Object.entries(DATA.meta.inputSha256).map(([f, h]) => [f, h, "ANALYSIS_PLAN.md (section 2); scripts 01–03 stop if the file differs"])];
+  $("#m-sha tbody").innerHTML = sha.map(([f, h, src]) => `<tr><td class="mono">${f}</td><td class="l mono" style="word-break:break-all">${h}</td><td class="l small">${src}</td></tr>`).join("");
   $("#m-versions").textContent = Object.entries(DATA.meta.versions).map(([k, v]) => `${k} ${v}`).join(" · ");
   const pc = DATA.meta.planCommits.map(c => c.hash);
   $("#foot-commit").textContent = `Plan ${pc.slice(0, 2).join(" → ")}; amended with the results in ${pc[2]}`;
@@ -1444,11 +1477,18 @@ function setTheme(t) {
   paint(); if (on("ranking")) renderRanking();
 }
 function toast(msg) { const t = $("#toast"); t.textContent = msg; clearTimeout(toast.t); toast.t = setTimeout(() => { t.textContent = ""; }, 2600); }
-/** Print shows every division, so fill every one first (also covers Ctrl+P). */
+/** Print shows every division, so fill every one first (also covers Ctrl+P): every district, every table open. */
+let printSaved = null;
 function prepPrint() {
+  if (!printSaved) printSaved = { all: state.all, open: $$("details.numbers").map(d => d.open) };
+  state.all = true; $$("details.numbers").forEach(d => { d.open = true; });
   const T = L.rdStar(state.p); cur = { T, P: probs(T) };
   renderFast(T); const { c, w, s } = counts(cur.P);
   renderStrip(); renderDistrictsKV(c, w, s); renderDistricts(); renderEconomics(T); renderTest(); renderRanking(); renderChecks(); renderEnds(true);
+}
+function afterPrint() {
+  if (printSaved) { state.all = printSaved.all; $$("details.numbers").forEach((d, i) => { d.open = printSaved.open[i]; }); printSaved = null; }
+  update(true);
 }
 
 /* ---------- boot ---------- */
@@ -1461,7 +1501,7 @@ function boot() {
   const checks = selfCheck(), ok = checks.every(c => c.ok), n = checks.length;
   const chip = $("#selfcheck"); chip.querySelector("span").textContent = ok ? `Self-check ${n}/${n}` : "Self-check failed";
   chip.querySelector("use").setAttribute("href", ok ? "#i-check" : "#i-alert"); chip.classList.toggle("bad", !ok);
-  chip.setAttribute("aria-label", ok ? `Self-check ${n}/${n}: every recomputation matches results.json` : "Self-check failed: open Method for details");
+  chip.setAttribute("aria-label", ok ? `Self-check ${n}/${n}: every recomputation matches results.json or, for the district P_d, out/named_districts.csv` : "Self-check failed: open Method for details");
   if (!ok) { $("#selfcheck-err").hidden = false; }
   renderMethod(checks);
   $("#d-share").textContent = pct(DATA.meta.namedShare, 0);
@@ -1488,7 +1528,7 @@ function boot() {
   $("#copy").addEventListener("click", async () => { commit(); try { await navigator.clipboard.writeText(location.href); toast("Link to this view copied"); } catch (e) { toast("Copy failed: select the address bar instead"); } });
   $("#print").addEventListener("click", () => print());
   addEventListener("beforeprint", prepPrint);
-  addEventListener("afterprint", () => update(true));
+  addEventListener("afterprint", afterPrint);
   $("#theme").addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
   let rt = 0; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { measureExtents(); update(true); if (on("ranking")) renderRanking(); }, 150); });
   const sec = readHash() || "answer";
