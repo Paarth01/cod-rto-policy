@@ -25,7 +25,7 @@ District RTO risk is estimated with empirical-Bayes shrinkage and validated out 
 
 ## Operating Context
 
-- Reached from the GitHub README or a CV; intended for GitHub Pages; also opened as a local file with no server or internet.
+- Reached from the GitHub README or a CV; hosted on GitHub Pages at https://paarth01.github.io/cod-rto-policy/dashboard.html; also opened as a local file with no server or internet.
 - Read alongside `MEMO.md` (two pages), `COD_Calculator.xlsx`, `TEST_PLAN.md`, `ANALYSIS_PLAN.md` (the locked plan) and `README.md`.
 
 ## Capabilities and Constraints

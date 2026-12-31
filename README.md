@@ -1,5 +1,7 @@
 # Where might COD cost more than it earns? RTO by place, without payment-mode data
 
+**[Open the live dashboard](https://paarth01.github.io/cod-rto-policy/dashboard.html)**: move the six assumptions and watch the break-even line and all 123 district labels recompute.
+
 **Question.** A payments or checkout team can keep cash on delivery (COD), add a COD fee, offer a prepaid discount, or allow prepaid only. Where, if anywhere, does COD cost more than it earns, and how should that be tested?
 
 **Answer.** Keep COD everywhere for now, and test prepaid options in the riskiest places first.
@@ -20,7 +22,7 @@
 ## Start here
 | File | What it is |
 |---|---|
-| [dashboard.html](dashboard.html) | Interactive dashboard: move the six assumptions and watch the break-even line and all 123 district labels recompute with the pre-registered method. GitHub shows the file as source, so download it and open it in any browser; it works offline |
+| [Live dashboard](https://paarth01.github.io/cod-rto-policy/dashboard.html) ([source](dashboard.html)) | Interactive dashboard: move the six assumptions and watch the break-even line and all 123 district labels recompute with the pre-registered method. Served by GitHub Pages; the file also works offline if you download it and open it in a browser |
 | [MEMO.md](MEMO.md) | The two-page decision memo |
 | [COD_Calculator.xlsx](COD_Calculator.xlsx) | Live calculator: edit the yellow inputs (COD share, conversion, RTO cost…) and every sheet recomputes |
 | [TEST_PLAN.md](TEST_PLAN.md) | The test to run before restricting COD anywhere, with the fields to fix before launch |
