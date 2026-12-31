@@ -24,7 +24,16 @@
       "ink-2-answer": { "role": "neutral", "displayName": "Secondary Ink (computed per board; answer-board value)", "canonical": "#6a561a" },
       "tab-ink-light-board": { "role": "neutral", "displayName": "Tab Ink on light boards (computed)", "canonical": "#16171a" },
       "tab-ink-dark-board": { "role": "neutral", "displayName": "Tab Ink on dark boards (computed)", "canonical": "#ffffff" },
-      "slip-paper": { "role": "neutral", "displayName": "Slip Paper (tooltip/toast text)", "canonical": "#f3f2ec" }
+      "slip-paper": { "role": "neutral", "displayName": "Slip Paper (tooltip/toast text)", "canonical": "#f3f2ec" },
+      "print-ink": { "role": "neutral", "displayName": "Print Ink", "canonical": "#000", "purpose": "Text and rules in print, where boards and leaves print white." },
+      "edge": { "role": "neutral", "displayName": "Edge", "canonical": "rgb(0 0 0 / .22)", "purpose": "1px edge of the tabs and the horizontal tab strip." },
+      "shadow-leaf-near": { "role": "elevation", "displayName": "Leaf Shadow, near", "canonical": "rgb(0 0 0 / .12)", "purpose": "Leaf shadow, contact layer (light)." },
+      "shadow-leaf-far": { "role": "elevation", "displayName": "Leaf Shadow, far", "canonical": "rgb(0 0 0 / .38)", "purpose": "Leaf shadow, cast layer (light)." },
+      "dark-shadow-leaf-near": { "role": "elevation", "displayName": "Leaf Shadow, near (dark)", "canonical": "rgb(0 0 0 / .4)", "purpose": "Leaf shadow, contact layer (dark)." },
+      "dark-shadow-leaf-far": { "role": "elevation", "displayName": "Leaf Shadow, far (dark)", "canonical": "rgb(0 0 0 / .7)", "purpose": "Leaf shadow, cast layer (dark)." },
+      "shadow-slip-near": { "role": "elevation", "displayName": "Slip and Tip Shadow, near", "canonical": "rgb(0 0 0 / .2)", "purpose": "Contact layer of the errata slip and tooltip shadows." },
+      "shadow-slip-far": { "role": "elevation", "displayName": "Slip Shadow, far", "canonical": "rgb(0 0 0 / .35)", "purpose": "Cast layer of the errata slip shadow." },
+      "shadow-tip-far": { "role": "elevation", "displayName": "Tip Shadow, far", "canonical": "rgb(0 0 0 / .25)", "purpose": "Cast layer of the tooltip shadow." }
     },
     "computedColor": {
       "source": "paint() in dashboard.html; runs on load, on section change and on theme change",
@@ -47,7 +56,8 @@
       "body": { "displayName": "Body", "purpose": "UI text; tabular numerals globally." },
       "body-dense": { "displayName": "Body dense", "purpose": "Tables, captions, small notes." },
       "readout": { "displayName": "Readout", "purpose": "Mono: template readout, source line, taglines, notes, table numerals, fingerprints, spine." },
-      "readout-input": { "displayName": "Readout input", "purpose": "Values inside the die-cut windows." }
+      "readout-input": { "displayName": "Readout input", "purpose": "Values inside the die-cut windows." },
+      "finding-title": { "displayName": "Finding title", "purpose": "Headings of the three ruled findings on the Answer division (condensed 700 16px caps)." }
     },
     "shadows": [
       { "name": "leaf", "value": "0 1px 2px rgb(0 0 0 / .12), 0 14px 30px -14px rgb(0 0 0 / .38)", "purpose": "The acetate leaf only. Dark: 0 1px 2px rgb(0 0 0 / .4), 0 16px 34px -14px rgb(0 0 0 / .7)." },
@@ -64,6 +74,10 @@
       { "name": "formula-wrap", "value": "560px" },
       { "name": "rail-to-top", "value": "860px" },
       { "name": "compact", "value": "1100px" }
+    ],
+    "rounded": [
+      { "name": "tab-fore-edge", "value": "8px", "purpose": "Rounded fore edge of the vertical tabs (0 8px 8px 0)." },
+      { "name": "tab-fore-edge-horizontal", "value": "6px", "purpose": "Rounded lower edge of the horizontal tab strip under 860px (0 0 6px 6px)." }
     ]
   },
   "components": [
