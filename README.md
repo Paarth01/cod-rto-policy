@@ -1,6 +1,6 @@
 # Where might COD cost more than it earns? RTO by place, without payment-mode data
 
-**[Open the live dashboard](https://paarth01.github.io/cod-rto-policy/dashboard.html)**: move the six assumptions and watch the break-even line and all 123 district labels recompute.
+**[Open the interactive dashboard](https://paarth01.github.io/cod-rto-policy/dashboard.html)**: move the six assumptions and watch the break-even line and all 123 district labels recompute.
 
 **Question.** A payments or checkout team can keep cash on delivery (COD), add a COD fee, offer a prepaid discount, or allow prepaid only. Where, if anywhere, does COD cost more than it earns, and how should that be tested?
 
@@ -23,9 +23,9 @@
 
 | File | What it is |
 |---|---|
-| [Live dashboard](https://paarth01.github.io/cod-rto-policy/dashboard.html) ([source](https://github.com/Paarth01/cod-rto-policy/blob/main/dashboard.html)) | Interactive dashboard: move the six assumptions and watch the break-even line and all 123 district labels recompute with the pre-registered method. Served by GitHub Pages. Its computations also work offline if you download the file and open it in a browser; its calculator link then needs `COD_Calculator.xlsx` in the same folder |
+| [Interactive dashboard](https://paarth01.github.io/cod-rto-policy/dashboard.html) ([source](https://github.com/Paarth01/cod-rto-policy/blob/main/dashboard.html)) | Interactive dashboard: move the six assumptions and watch the break-even line and all 123 district labels recompute with the pre-registered method. Served by GitHub Pages. Its computations also work offline if you download the file and open it in a browser; its calculator link then needs `COD_Calculator.xlsx` in the same folder |
 | [MEMO.md](MEMO.md) | The two-page decision memo |
-| [COD_Calculator.xlsx](COD_Calculator.xlsx) | Live calculator: edit the yellow inputs (COD share, conversion, RTO cost…) and every sheet recomputes. Its live district labels use the point fit, not the average over 1,000 bootstrap fits that the dashboard and the pre-registered labels use, so off the base inputs they can differ (at c = 0.8: 3 candidate and 25 watch, against 2 and 27) |
+| [COD_Calculator.xlsx](COD_Calculator.xlsx) | Excel calculator: edit the yellow inputs (COD share, conversion, RTO cost…) and every sheet recomputes. Its live district labels use the point fit, not the average over 1,000 bootstrap fits that the dashboard and the pre-registered labels use, so off the base inputs they can differ (at c = 0.8: 3 candidate and 25 watch, against 2 and 27) |
 | [TEST_PLAN.md](TEST_PLAN.md) | The test to run before restricting COD anywhere, with the fields to fix before launch |
 | [ANALYSIS_PLAN.md](https://github.com/Paarth01/cod-rto-policy/blob/main/ANALYSIS_PLAN.md) | The pre-registered plan, with its change log |
 | [results.json](results.json) | The analysis results, written by the scripts, with the SHA-256 of the five pipeline files and of the plan (district tables are in the git-ignored `out/` and the workbook's Districts sheet) |
